@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Orçamento 3D Filamento</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#f4f1ec; --surface:#fffdf9; --surface2:#efe9df; --ink:#211a13; --muted:#6f6255;
+        --line:#ddd2c2; --accent:#e85d04; --accent-ink:#ffffff; --accent-soft:#fdeadd;
+        --dark:#221a12; --good:#177245; --radius:16px;
+        --shadow:0 10px 30px rgba(60,38,12,.10);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#161210; --surface:#211b16; --surface2:#2a221b; --ink:#f3ece2; --muted:#b3a48f;
+          --line:#3d3227; --accent:#ff7a1a; --accent-soft:#3a2413; --dark:#0f0c09;
+          --shadow:0 10px 30px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+        line-height:1.45; -webkit-font-smoothing:antialiased;
+        padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+      }
+      @media (min-width:960px){ body{padding-bottom:40px} }
+      button,input,select,textarea{font:inherit;color:inherit}
+      button{cursor:pointer}
+      .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+      @media (min-width:960px){.wrap{padding:0 28px}}
+
+      /* ---------- intro ---------- */
+      .intro{padding:26px 0 6px;display:flex;gap:20px;align-items:center;justify-content:space-between}
+      .intro h1{font-size:clamp(28px,6vw,44px);line-height:1.05;font-weight:900;letter-spacing:-.02em;margin:0 0 10px}
+      .intro h1 .hl{color:var(--accent)}
+      .intro p{margin:0;color:var(--muted);font-size:16px;max-width:34em}
+      .spool{flex:0 0 auto;width:104px;height:104px;display:none}
+      @media (min-width:640px){.spool{display:block;width:132px;height:132px}}
+      .steps{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+      .step{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);
+        border-radius:999px;padding:7px 14px 7px 8px;font-size:14px;font-weight:600}
+      .step b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--dark);color:#fff;font-size:13px}
+      @media (prefers-color-scheme: dark){.step b{background:var(--accent);color:#1a1206}}
+
+      .examples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0 6px}
+      .examples span{flex:1 0 100%;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+      .chip{min-height:40px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);
+        background:var(--surface);font-weight:700;font-size:14px;text-align:center}
+      .chip:hover{border-color:var(--accent);color:var(--accent)}
+      .chip.ghost{border-style:dashed;color:var(--muted)}
+      .examples-note{font-size:13px;color:var(--muted);margin:2px 0 0}
+
+      /* ---------- layout ---------- */
+      .layout{display:grid;gap:22px;margin-top:18px;align-items:start}
+      @media (min-width:960px){.layout{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}}
+
+      /* ---------- form ---------- */
+      fieldset{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);
+        padding:18px;margin:0 0 16px;box-shadow:var(--shadow)}
+      legend{font-weight:800;font-size:15px;padding:0 8px;display:flex;align-items:center;gap:8px}
+      legend .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;
+        background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:800}
+      .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;align-items:stretch}
+      .grid .full{grid-column:1/-1}
+      .field{display:flex;flex-direction:column;gap:6px;min-width:0;height:100%}
+      .field label{font-size:13.5px;font-weight:700;line-height:1.35}
+      .field .hint{font-size:12.5px;color:var(--muted);font-weight:400}
+      /* inputs alinham pela base da linha, mesmo quando um label quebra em 2 linhas */
+      .field>.in,.field>.tempo{margin-top:auto}
+      .in{display:flex;align-items:stretch;background:var(--bg);border:1.5px solid var(--line);
+        border-radius:12px;overflow:hidden;height:52px}
+      .in.area{height:auto}
+      .in:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+      .in input,.in select,.in textarea{flex:1;min-width:0;border:0;background:transparent;
+        padding:0 13px;font-size:16px;outline:none;width:100%}
+      .in textarea{resize:vertical;min-height:80px;line-height:1.45;padding:12px 13px}
+      .in .affix{display:flex;align-items:center;justify-content:center;min-width:46px;padding:0 10px;
+        color:var(--muted);font-weight:700;font-size:14px;background:var(--surface2);white-space:nowrap}
+      .in .affix.pre{border-right:1px solid var(--line)}
+      .in .affix.pos{border-left:1px solid var(--line)}
+      .tempo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg)}
+      .seg button{border:0;background:transparent;min-height:36px;min-width:48px;padding:6px 14px;font-weight:800;color:var(--muted)}
+      .seg button[aria-pressed="true"]{background:var(--dark);color:#fff}
+      @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{background:var(--accent);color:#1a1206}}
+      .discount-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:36px}
+
+      /* ---------- logo upload ---------- */
+      .logo-box{display:flex;align-items:center;gap:14px;background:var(--bg);
+        border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;min-height:76px}
+      .logo-box.has-logo{border-style:solid}
+      .logo-box.drag{border-color:var(--accent);background:var(--accent-soft)}
+      .logo-thumb{flex:0 0 auto;width:64px;height:64px;border-radius:10px;background:#fff;
+        border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+      .logo-thumb img{max-width:100%;max-height:100%;object-fit:contain;display:block;padding:4px}
+      .logo-info{flex:1;min-width:0}
+      .logo-info .logo-name{font-weight:700;font-size:14.5px;overflow-wrap:anywhere;line-height:1.3}
+      .logo-info .logo-hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+      .logo-actions{display:flex;flex-wrap:wrap;gap:8px;flex:0 0 auto}
+      .logo-btn{min-height:42px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);
+        background:var(--surface);font-weight:800;font-size:14px}
+      .logo-btn.primary{background:var(--dark);border-color:var(--dark);color:#fff}
+      @media (prefers-color-scheme: dark){.logo-btn.primary{background:var(--accent);border-color:var(--accent);color:#1a1206}}
+      .logo-btn.remove{color:#b3261e}
+      @media (max-width:560px){
+        .logo-box{flex-wrap:wrap}
+        .logo-info{flex:1 1 calc(100% - 82px)}
+        .logo-actions{flex:1 0 100%}
+        .logo-actions .logo-btn{flex:1}
+      }
+      .file-hidden{display:none}
+
+      /* celular: uma coluna só — todo campo com a mesma largura e as mesmas bordas */
+      @media (max-width:560px){
+        fieldset{padding:16px}
+        .grid{grid-template-columns:1fr;gap:14px}
+        .tempo{gap:10px}
+        .steps{gap:8px}
+        .step{flex:0 1 calc(50% - 4px);justify-content:flex-start}
+        .chip{flex:0 1 calc(50% - 4px);padding:8px 10px}
+      }
+
+      /* ---------- totals ---------- */
+      .totals{background:var(--dark);color:#f7efe3;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+      .totals h2{margin:0 0 14px;font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:#ffb37a}
+      .trow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:7px 0;font-size:15px;border-bottom:1px dashed rgba(255,255,255,.16)}
+      .trow span:first-child{color:#d8c9b4;flex:1 1 11em;min-width:0}
+      .trow .v{font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap;margin-left:auto;text-align:right}
+      .trow.sub{font-weight:700}
+      .trow.sub span:first-child{color:#f7efe3}
+      .trow.grand{border-bottom:0;padding-top:14px}
+      .trow.grand span:first-child{color:#f7efe3;font-weight:800;font-size:17px;flex-basis:auto}
+      .trow.grand .v{font-size:clamp(25px,6.5vw,30px);font-weight:600;color:#ff8c3b}
+      .per-unit{font-size:13.5px;color:#cbb99f;margin:2px 0 0;text-align:right}
+      .warn{display:none;margin-top:12px;background:#4a2c10;color:#ffd9ae;border:1px solid #8a5518;
+        border-radius:10px;padding:10px 12px;font-size:13.5px}
+      .warn.show{display:block}
+
+      /* ---------- preview sheet (paper, always light) ---------- */
+      .preview-col{position:static}
+      @media (min-width:960px){.preview-col{position:sticky;top:18px}}
+      .preview-label{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:4px 0 10px}
+      .sheet{background:#ffffff;color:#221a12;border-radius:6px;box-shadow:0 18px 44px rgba(50,30,5,.22);
+        padding:0;overflow:hidden;font-size:14.5px}
+      .sheet-band{background:#221a12;color:#fff;padding:20px 24px 16px;border-bottom:5px solid #e85d04;
+        display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:flex-start}
+      .sheet-brand{display:flex;align-items:center;gap:14px;min-width:0}
+      .sheet-logo{flex:0 0 auto;background:#fff;border-radius:10px;padding:6px 8px;
+        display:grid;place-items:center;max-width:150px}
+      .sheet-logo img{display:block;max-width:134px;max-height:52px;object-fit:contain}
+      .sheet-band .doc{font-size:25px;font-weight:900;letter-spacing:.04em;line-height:1}
+      .sheet-band .sub{color:#ffb37a;font-weight:700;font-size:13px;margin-top:5px}
+      .sheet-band .meta{text-align:right;font-size:12.5px;color:#d8c9b4;line-height:1.6;white-space:nowrap;margin-left:auto}
+      .sheet-band .meta b{color:#fff;font-family:"IBM Plex Mono",monospace;font-weight:600}
+      .sheet-body{padding:20px 24px 22px}
+      .parties{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+      .parties .k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#a08a6d}
+      .parties .name{font-weight:800;font-size:17px;line-height:1.25;overflow-wrap:anywhere}
+      .parties .extra{color:#6f6255;font-size:13px;overflow-wrap:anywhere}
+      .item-box{background:#faf5ec;border:1px solid #eadfca;border-radius:10px;padding:14px 16px;margin-bottom:16px}
+      .item-box .peca{font-weight:800;font-size:16.5px;overflow-wrap:anywhere}
+      .item-box .specs{color:#6f6255;font-size:13.5px;margin-top:3px}
+      .srow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;padding:8px 2px;border-bottom:1px solid #efe6d6}
+      .srow span:first-child{color:#57493a;flex:1 1 11em;min-width:0;overflow-wrap:anywhere}
+      .srow .v{font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap;margin-left:auto;text-align:right}
+      .srow.sub{font-weight:800}
+      .srow.sub span:first-child{color:#221a12}
+      .sheet-total{margin-top:16px;background:#221a12;color:#fff;border-radius:12px;padding:16px 18px;
+        display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px}
+      .sheet-total .lbl{font-weight:800;font-size:15px}
+      .sheet-total .lbl small{display:block;color:#d8c9b4;font-weight:500;font-size:12.5px}
+      .sheet-total .amt{font-family:"IBM Plex Mono",monospace;font-size:clamp(23px,6vw,27px);font-weight:600;color:#ff8c3b;white-space:nowrap;margin-left:auto}
+      .terms{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+      .terms .k{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#a08a6d}
+      .terms .t{font-weight:700;overflow-wrap:anywhere}
+      .obs{margin-top:14px;background:#faf5ec;border-radius:10px;padding:12px 14px;font-size:13.5px;color:#57493a;white-space:pre-wrap;overflow-wrap:anywhere}
+      .sheet-foot{margin-top:16px;padding-top:12px;border-top:1px solid #efe6d6;font-size:12px;color:#a08a6d}
+      @media (max-width:480px){
+        .sheet-band{padding:16px 18px 13px}.sheet-body{padding:16px 18px 18px}
+        .sheet-band .doc{font-size:21px}
+        .sheet-brand{gap:10px}
+        .sheet-logo{max-width:104px;padding:5px 6px}
+        .sheet-logo img{max-width:92px;max-height:42px}
+        .parties{grid-template-columns:1fr;gap:12px}
+        .terms{gap:10px}
+      }
+
+      /* ---------- actions ---------- */
+      .actions{display:grid;gap:10px;margin-top:16px}
+      .btn{min-height:54px;width:100%;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);
+        font-weight:800;font-size:16px;line-height:1.25;text-align:center;padding:12px 18px;
+        display:inline-flex;align-items:center;justify-content:center;gap:9px}
+      .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:17px}
+      .btn.primary:hover{filter:brightness(1.06)}
+      .btn:active{transform:translateY(1px)}
+      .btn svg{flex:0 0 auto}
+      .toast{display:none;margin-top:12px;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;
+        background:var(--accent-soft);border:1px solid var(--accent);color:var(--ink)}
+      .toast.show{display:block}
+      .privacy{font-size:13px;color:var(--muted);margin:14px 2px 0}
+      footer{margin:30px 0 8px;font-size:13px;color:var(--muted);text-align:center}
+
+      /* ---------- mobile sticky bar ---------- */
+      .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);
+        border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(50,30,5,.14);
+        padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        display:flex;align-items:center;gap:14px}
+      .sticky-bar .sum{flex:1;min-width:0}
+      .sticky-bar .sum small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+      .sticky-bar .sum b{font-family:"IBM Plex Mono",monospace;font-size:clamp(18px,5.5vw,21px);color:var(--accent);white-space:nowrap}
+      .sticky-bar .btn{width:auto;flex:0 0 auto;white-space:nowrap;min-height:52px;padding:10px 20px}
+      @media (min-width:960px){.sticky-bar{display:none}}
+
+      @media print{
+        body{background:#fff;padding:0}
+        .intro,.steps,.examples,.examples-note,form,.totals,.actions,.toast,.privacy,footer,.sticky-bar,.preview-label{display:none !important}
+        .wrap{max-width:none;padding:0}
+        .layout{display:block;margin:0}
+        .sheet{box-shadow:none;border-radius:0}
+        @page{size:A4;margin:12mm}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <h1>Orçamento de impressão 3D, <span class="hl">pronto pra enviar.</span></h1>
+          <p>Preencha os custos da peça em filamento, confira o total e baixe um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.</p>
+          <div class="steps" aria-hidden="true">
+            <span class="step"><b>1</b> Preencha</span>
+            <span class="step"><b>2</b> Confira o total</span>
+            <span class="step"><b>3</b> Baixe o PDF</span>
+          </div>
+        </div>
+        <svg class="spool" viewBox="0 0 140 140" role="img" aria-label="Carretel de filamento laranja">
+          <circle cx="70" cy="70" r="62" fill="none" stroke="var(--line)" stroke-width="5"/>
+          <circle cx="70" cy="70" r="50" fill="none" stroke="#e85d04" stroke-width="7"/>
+          <circle cx="70" cy="70" r="39" fill="none" stroke="#f48c06" stroke-width="7"/>
+          <circle cx="70" cy="70" r="28" fill="none" stroke="#faa307" stroke-width="7"/>
+          <circle cx="70" cy="70" r="15" fill="var(--surface)" stroke="var(--line)" stroke-width="4"/>
+          <path d="M118 96 C 134 108, 128 128, 112 134" fill="none" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+      </section>
+
+      <div class="examples" role="group" aria-label="Exemplos para começar">
+        <span>Começar de um exemplo</span>
+        <button type="button" class="chip" data-example="simples">Peça simples</button>
+        <button type="button" class="chip" data-example="studio">Studio 3D Lendário</button>
+        <button type="button" class="chip" data-example="lote">Lote de peças</button>
+        <button type="button" class="chip ghost" data-example="limpar">Limpar tudo</button>
+      </div>
+      <p class="examples-note">Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Nada do que você digita fica salvo.</p>
+
+      <div class="layout">
+        <div>
+          <form id="form" autocomplete="off" novalidate>
+            <fieldset>
+              <legend><span class="n">1</span> Quem emite e quem recebe</legend>
+              <div class="grid">
+                <div class="field full">
+                  <label for="empresa">Seu nome ou empresa</label>
+                  <div class="in"><input id="empresa" type="text" placeholder="Ex.: Studio 3D Lendário" /></div>
+                </div>
+                <div class="field full">
+                  <label id="logoLabel">Sua logo <span class="hint">(opcional — vai no topo do orçamento e do PDF)</span></label>
+                  <div class="logo-box" id="logoBox">
+                    <div class="logo-thumb" id="logoThumb" aria-hidden="true">
+                      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>
+                    </div>
+                    <div class="logo-info">
+                      <div class="logo-name" id="logoName">Nenhuma logo enviada</div>
+                      <div class="logo-hint">PNG, JPG ou WebP, até 3 MB. Fica só no seu aparelho — nada é enviado nem salvo.</div>
+                    </div>
+                    <div class="logo-actions">
+                      <button type="button" class="logo-btn primary" id="btnLogo" aria-labelledby="logoLabel btnLogo">Enviar logo</button>
+                      <button type="button" class="logo-btn remove" id="btnLogoRemove" hidden>Remover</button>
+                    </div>
+                  </div>
+                  <input class="file-hidden" id="logoInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" tabindex="-1" aria-hidden="true" />
+                </div>
+                <div class="field">
+                  <label for="cliente">Cliente</label>
+                  <div class="in"><input id="cliente" type="text" placeholder="Nome do cliente" /></div>
+                </div>
+                <div class="field">
+                  <label for="whats">WhatsApp de contato <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="whats" type="tel" inputmode="tel" placeholder="(27) 99999-9999" /></div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="n">2</span> A peça e o material</legend>
+              <div class="grid">
+                <div class="field full">
+                  <label for="peca">Nome da peça</label>
+                  <div class="in"><input id="peca" type="text" placeholder="Ex.: Suporte de celular articulado" /></div>
+                </div>
+                <div class="field">
+                  <label for="material">Material</label>
+                  <div class="in">
+                    <select id="material">
+                      <option>PLA</option><option>PETG</option><option>ABS</option><option>TPU</option><option>Outro</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cor">Cor</label>
+                  <div class="in"><input id="cor" type="text" placeholder="Ex.: Preto" /></div>
+                </div>
+                <div class="field">
+                  <label for="gramas">Filamento por peça</label>
+                  <div class="in"><input id="gramas" type="text" inputmode="decimal" /><span class="affix pos">g</span></div>
+                </div>
+                <div class="field">
+                  <label for="precoKg">Preço do filamento</label>
+                  <div class="in"><span class="affix pre">R$</span><input id="precoKg" type="text" inputmode="decimal" /><span class="affix pos">/kg</span></div>
+                </div>
+                <div class="field">
+                  <label for="qtd">Quantidade de peças</label>
+                  <div class="in"><input id="qtd" type="text" inputmode="numeric" /><span class="affix pos">un</span></div>
+                </div>
+                <div class="field">
+                  <label>Tempo de impressão por peça</label>
+                  <div class="tempo">
+                    <div class="in"><input id="horas" type="text" inputmode="numeric" aria-label="Horas de impressão" /><span class="affix pos">h</span></div>
+                    <div class="in"><input id="minutos" type="text" inputmode="numeric" aria-label="Minutos de impressão" /><span class="affix pos">min</span></div>
+                  </div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="n">3</span> Custos e margem</legend>
+              <div class="grid">
+                <div class="field">
+                  <label for="custoHora">Custo da máquina por hora <span class="hint">energia + manutenção + desgaste</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="custoHora" type="text" inputmode="decimal" /><span class="affix pos">/h</span></div>
+                </div>
+                <div class="field">
+                  <label for="maoObra">Mão de obra e acabamento <span class="hint">por peça</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="maoObra" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field">
+                  <label for="embalagem">Embalagem <span class="hint">por peça</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="embalagem" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field">
+                  <label for="margem">Margem sobre o custo</label>
+                  <div class="in"><input id="margem" type="text" inputmode="decimal" /><span class="affix pos">%</span></div>
+                </div>
+                <div class="field">
+                  <div class="discount-head">
+                    <label for="desconto">Desconto</label>
+                    <span class="seg" role="group" aria-label="Tipo de desconto">
+                      <button type="button" id="descPct" aria-pressed="true">%</button>
+                      <button type="button" id="descRs" aria-pressed="false">R$</button>
+                    </span>
+                  </div>
+                  <div class="in"><input id="desconto" type="text" inputmode="decimal" /><span class="affix pos" id="descontoAffix">%</span></div>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="n">4</span> Prazo e observações</legend>
+              <div class="grid">
+                <div class="field">
+                  <label for="prazo">Prazo de entrega</label>
+                  <div class="in"><input id="prazo" type="text" placeholder="Ex.: 3 dias úteis após aprovação" /></div>
+                </div>
+                <div class="field">
+                  <label for="validade">Validade do orçamento</label>
+                  <div class="in"><input id="validade" type="text" inputmode="numeric" /><span class="affix pos">dias</span></div>
+                </div>
+                <div class="field full">
+                  <label for="obs">Observações <span class="hint">(opcional — vão no PDF)</span></label>
+                  <div class="in area"><textarea id="obs" placeholder="Ex.: 50% de entrada para iniciar a produção. Retirada no local ou envio por conta do cliente."></textarea></div>
+                </div>
+              </div>
+            </fieldset>
+          </form>
+
+          <section class="totals" aria-live="polite" aria-label="Resumo do cálculo">
+            <h2>Resumo do cálculo</h2>
+            <div id="totalsRows"></div>
+            <p class="per-unit" id="perUnit"></p>
+            <p class="warn" id="warn"></p>
+          </section>
+        </div>
+
+        <div class="preview-col">
+          <p class="preview-label">Prévia do documento</p>
+          <article class="sheet" id="sheet" aria-label="Prévia do orçamento"></article>
+          <div class="actions">
+            <button type="button" class="btn primary" id="btnPdf">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
+              Baixar PDF do orçamento
+            </button>
+            <button type="button" class="btn" id="btnCopy">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+              Copiar resumo pra colar no WhatsApp
+            </button>
+          </div>
+          <p class="toast" id="toast" role="status"></p>
+          <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. A logo também fica só no seu aparelho. Nada é enviado nem salvo: ao fechar a página, o orçamento some, então baixe o PDF antes.</p>
+        </div>
+      </div>
+
+      <footer>Calculadora gratuita de orçamento para impressão 3D em filamento. Os valores são calculados dos custos que você informa — confira antes de enviar.</footer>
+    </main>
+
+    <div class="sticky-bar">
+      <div class="sum"><small>Total</small><b id="stickyTotal">R$ 0,00</b></div>
+      <button type="button" class="btn primary" id="btnPdfMobile">Baixar PDF</button>
+    </div>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var FIELDS = ["empresa","cliente","whats","peca","material","cor","gramas","precoKg","qtd",
+    "horas","minutos","custoHora","maoObra","embalagem","margem","desconto","prazo","validade","obs"];
+  var discountMode = "pct"; // "pct" | "rs"
+  /* logo: só em memória nesta aba (data URL) — nunca sai do aparelho */
+  var logo = null; // { dataUrl, format:"PNG"|"JPEG", ratio: largura/altura, name }
+
+  var EXAMPLES = {
+    simples: { empresa:"", cliente:"", whats:"", peca:"Suporte de celular articulado",
+      material:"PLA", cor:"Preto", gramas:"45", precoKg:"120", qtd:"1", horas:"2", minutos:"30",
+      custoHora:"6", maoObra:"15", embalagem:"5", margem:"40", desconto:"0",
+      prazo:"3 dias úteis após aprovação", validade:"7", obs:"" },
+    studio: { empresa:"Studio 3D Lendário", cliente:"", whats:"", peca:"Peça decorativa personalizada — 10 cm",
+      material:"PLA", cor:"A definir com o cliente", gramas:"120", precoKg:"130", qtd:"1", horas:"6", minutos:"0",
+      custoHora:"7", maoObra:"60", embalagem:"12", margem:"50", desconto:"0",
+      prazo:"7 dias úteis após aprovação", validade:"7",
+      obs:"Inclui acabamento e pintura. 50% de entrada para iniciar a produção e o restante na entrega." },
+    lote: { empresa:"", cliente:"", whats:"", peca:"Chaveiro personalizado com logo",
+      material:"PLA", cor:"Branco", gramas:"12", precoKg:"110", qtd:"20", horas:"0", minutos:"45",
+      custoHora:"6", maoObra:"3", embalagem:"1,50", margem:"60", desconto:"10",
+      prazo:"5 dias úteis após aprovação", validade:"10",
+      obs:"Desconto de lote já aplicado. Arte da logo enviada pelo cliente." },
+    limpar: { empresa:"", cliente:"", whats:"", peca:"", material:"PLA", cor:"", gramas:"",
+      precoKg:"", qtd:"1", horas:"", minutos:"", custoHora:"", maoObra:"", embalagem:"",
+      margem:"40", desconto:"0", prazo:"", validade:"7", obs:"" }
+  };
+
+  function num(id){
+    var raw = String($(id).value || "").trim().replace(/\s/g,"");
+    if(!raw) return 0;
+    if(raw.indexOf(",") > -1) raw = raw.replace(/\./g,"").replace(",",".");
+    var v = parseFloat(raw);
+    return isNaN(v) || v < 0 ? 0 : v;
+  }
+  function txt(id){ return String($(id).value || "").trim(); }
+  var brlFmt = new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  function brl(v){ return brlFmt.format(v).replace(/ /g," "); }
+  function esc(s){ return s.replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function fmtNum(v,dec){
+    return v.toLocaleString("pt-BR",{minimumFractionDigits:dec||0,maximumFractionDigits:dec||0});
+  }
+  function tempoLabel(horasDec){
+    var totalMin = Math.round(horasDec*60);
+    var h = Math.floor(totalMin/60), m = totalMin%60;
+    if(h && m) return h+"h"+String(m).padStart(2,"0");
+    if(h) return h+"h";
+    return m+"min";
+  }
+  function hoje(){
+    return new Date().toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  }
+  function validadeData(dias){
+    if(!dias) return "";
+    var d = new Date(); d.setDate(d.getDate()+Math.round(dias));
+    return d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric"});
+  }
+  function numeroOrcamento(){
+    var d = new Date(), p = function(n){ return String(n).padStart(2,"0"); };
+    return "ORC-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());
+  }
+
+  function calc(){
+    var gramas = num("gramas"), precoKg = num("precoKg");
+    var qtd = Math.max(1, Math.round(num("qtd")) || 1);
+    var horasDec = num("horas") + num("minutos")/60;
+    var materialUnit = gramas/1000 * precoKg;
+    var maquinaUnit = horasDec * num("custoHora");
+    var maoUnit = num("maoObra"), embUnit = num("embalagem");
+    var custoUnit = materialUnit + maquinaUnit + maoUnit + embUnit;
+    var subtotal = custoUnit * qtd;
+    var margemPct = num("margem");
+    var margemVal = subtotal * margemPct/100;
+    var bruto = subtotal + margemVal;
+    var descVal = discountMode === "pct" ? bruto * num("desconto")/100 : num("desconto");
+    if(descVal > bruto) descVal = bruto;
+    var total = Math.max(0, bruto - descVal);
+    return {
+      gramas:gramas, precoKg:precoKg, qtd:qtd, horasDec:horasDec,
+      materialUnit:materialUnit, maquinaUnit:maquinaUnit, maoUnit:maoUnit, embUnit:embUnit,
+      custoUnit:custoUnit, subtotal:subtotal, margemPct:margemPct, margemVal:margemVal,
+      bruto:bruto, unitBruto: qtd ? bruto/qtd : bruto,
+      descVal:descVal, total:total, porPeca: qtd ? total/qtd : total
+    };
+  }
+
+  function rows(c, dark){
+    var q = c.qtd > 1 ? " × "+c.qtd : "";
+    var r = [];
+    r.push(["Material — "+fmtNum(c.gramas)+" g de "+esc(txt("material"))+" a "+brl(c.precoKg)+"/kg"+q, brl(c.materialUnit*c.qtd)]);
+    r.push(["Tempo de máquina — "+tempoLabel(c.horasDec)+" a "+brl(num("custoHora"))+"/h"+q, brl(c.maquinaUnit*c.qtd)]);
+    if(c.maoUnit > 0) r.push(["Mão de obra e acabamento"+q, brl(c.maoUnit*c.qtd)]);
+    if(c.embUnit > 0) r.push(["Embalagem"+q, brl(c.embUnit*c.qtd)]);
+    return r;
+  }
+
+  function render(){
+    var c = calc();
+    /* totals panel */
+    var html = "";
+    rows(c).forEach(function(r){
+      html += '<div class="trow"><span>'+r[0]+'</span><span class="v">'+r[1]+'</span></div>';
+    });
+    html += '<div class="trow sub"><span>Subtotal de custos</span><span class="v">'+brl(c.subtotal)+'</span></div>';
+    html += '<div class="trow"><span>Margem ('+fmtNum(c.margemPct)+'%)</span><span class="v">+ '+brl(c.margemVal)+'</span></div>';
+    if(c.descVal > 0){
+      var dl = discountMode === "pct" ? "Desconto ("+fmtNum(num("desconto"))+"%)" : "Desconto";
+      html += '<div class="trow"><span>'+dl+'</span><span class="v">− '+brl(c.descVal)+'</span></div>';
+    }
+    html += '<div class="trow grand"><span>Total</span><span class="v">'+brl(c.total)+'</span></div>';
+    $("totalsRows").innerHTML = html;
+    $("perUnit").textContent = c.qtd > 1
+      ? brl(c.porPeca)+" por peça · custo de "+brl(c.custoUnit)+" por peça"
+      : "Custo da peça: "+brl(c.custoUnit);
+    $("stickyTotal").textContent = brl(c.total);
+
+    var warn = $("warn"), msgs = [];
+    if(c.gramas === 0 || c.precoKg === 0) msgs.push("informe as gramas e o preço do kg do filamento");
+    if(c.horasDec === 0) msgs.push("informe o tempo de impressão");
+    if(num("custoHora") === 0) msgs.push("informe o custo da máquina por hora");
+    if(msgs.length){
+      warn.textContent = "Pra conta ficar completa, " + msgs.join(", ") + ".";
+      warn.classList.add("show");
+    } else warn.classList.remove("show");
+
+    /* preview sheet */
+    var empresa = txt("empresa") || "Orçamento de impressão 3D";
+    var cliente = txt("cliente");
+    var peca = txt("peca") || "Peça impressa em 3D";
+    var specs = [txt("material"), txt("cor"), fmtNum(c.gramas)+" g por peça",
+      tempoLabel(c.horasDec)+" de impressão por peça"].filter(Boolean).join(" · ");
+    var dias = num("validade");
+    var s = "";
+    s += '<div class="sheet-band"><div class="sheet-brand">'
+      + (logo ? '<div class="sheet-logo"><img src="'+logo.dataUrl+'" alt="Logo de '+esc(empresa)+'" /></div>' : "")
+      + '<div><div class="doc">ORÇAMENTO</div>'
+      + '<div class="sub">Impressão 3D em filamento</div></div></div>'
+      + '<div class="meta">Nº <b>'+numeroOrcamento()+'</b><br>'+hoje()+'</div></div>';
+    s += '<div class="sheet-body">';
+    s += '<div class="parties"><div><div class="k">De</div><div class="name">'+esc(empresa)+'</div>'
+      + (txt("whats") ? '<div class="extra">WhatsApp: '+esc(txt("whats"))+'</div>' : "")
+      + '</div><div><div class="k">Para</div><div class="name">'+(cliente ? esc(cliente) : "—")+'</div></div></div>';
+    s += '<div class="item-box"><div class="peca">'+esc(peca)+(c.qtd>1 ? " — "+c.qtd+" unidades" : "")+'</div>'
+      + '<div class="specs">'+esc(specs)+'</div></div>';
+    s += '<div class="srow"><span>'+esc(peca)+(c.qtd>1 ? " — "+c.qtd+" un × "+brl(c.unitBruto) : "")
+      +'</span><span class="v">'+brl(c.bruto)+'</span></div>';
+    s += '<div class="srow sub"><span>Subtotal</span><span class="v">'+brl(c.bruto)+'</span></div>';
+    if(c.descVal > 0){
+      var dl2 = discountMode === "pct" ? "Desconto ("+fmtNum(num("desconto"))+"%)" : "Desconto";
+      s += '<div class="srow"><span>'+dl2+'</span><span class="v">− '+brl(c.descVal)+'</span></div>';
+    }
+    s += '<div class="sheet-total"><div class="lbl">Total'
+      + (c.qtd>1 ? '<small>'+brl(c.porPeca)+' por peça</small>' : '<small>valor final da peça</small>')
+      + '</div><div class="amt">'+brl(c.total)+'</div></div>';
+    s += '<div class="terms"><div><div class="k">Prazo de entrega</div><div class="t">'
+      + (txt("prazo") ? esc(txt("prazo")) : "A combinar") + '</div></div>'
+      + '<div><div class="k">Validade</div><div class="t">'
+      + (dias ? fmtNum(dias)+" dias (até "+validadeData(dias)+")" : "A combinar") + '</div></div></div>';
+    if(txt("obs")) s += '<div class="obs">'+esc(txt("obs"))+'</div>';
+    s += '<div class="sheet-foot">Valores calculados a partir dos custos informados por quem emite. '
+      + 'Prazo contado a partir da aprovação e do pagamento combinado.</div>';
+    s += '</div>';
+    $("sheet").innerHTML = s;
+    return c;
+  }
+
+  function toast(msg){
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toast._h);
+    toast._h = setTimeout(function(){ t.classList.remove("show"); }, 6000);
+  }
+
+  function applyExample(name){
+    var ex = EXAMPLES[name]; if(!ex) return;
+    FIELDS.forEach(function(f){ $(f).value = ex[f] != null ? ex[f] : ""; });
+    if(name === "limpar" && logo) removeLogo(true);
+    setDiscountMode(name === "lote" ? "pct" : discountMode);
+    render();
+    if(name === "limpar") toast("Tudo limpo. Preencha do seu jeito ou volte a um exemplo.");
+    else toast("Exemplo carregado — todos os campos são editáveis.");
+  }
+
+  function setDiscountMode(mode){
+    discountMode = mode;
+    $("descPct").setAttribute("aria-pressed", mode === "pct" ? "true" : "false");
+    $("descRs").setAttribute("aria-pressed", mode === "rs" ? "true" : "false");
+    $("descontoAffix").textContent = mode === "pct" ? "%" : "R$";
+    render();
+  }
+  $("descPct").addEventListener("click", function(){ setDiscountMode("pct"); });
+  $("descRs").addEventListener("click", function(){ setDiscountMode("rs"); });
+
+  document.querySelectorAll("[data-example]").forEach(function(btn){
+    btn.addEventListener("click", function(){ applyExample(btn.getAttribute("data-example")); });
+  });
+  $("form").addEventListener("input", render);
+  $("form").addEventListener("submit", function(e){ e.preventDefault(); });
+
+  /* ---------- logo (local, só nesta aba) ---------- */
+  var LOGO_MAX_BYTES = 3 * 1024 * 1024;
+  var LOGO_TYPES = ["image/png","image/jpeg","image/webp"];
+  var logoPlaceholder = $("logoThumb").innerHTML;
+
+  function setLogoUI(){
+    var box = $("logoBox");
+    if(logo){
+      box.classList.add("has-logo");
+      $("logoThumb").innerHTML = '<img src="'+logo.dataUrl+'" alt="" />';
+      $("logoName").textContent = logo.name;
+      $("btnLogo").textContent = "Trocar logo";
+      $("btnLogoRemove").hidden = false;
+    } else {
+      box.classList.remove("has-logo");
+      $("logoThumb").innerHTML = logoPlaceholder;
+      $("logoName").textContent = "Nenhuma logo enviada";
+      $("btnLogo").textContent = "Enviar logo";
+      $("btnLogoRemove").hidden = true;
+    }
+  }
+  function removeLogo(silent){
+    logo = null;
+    $("logoInput").value = "";
+    setLogoUI();
+    render();
+    if(!silent) toast("Logo removida do orçamento.");
+  }
+  function processLogoFile(file){
+    if(!file) return;
+    if(LOGO_TYPES.indexOf(file.type) === -1){
+      toast("Esse arquivo não serve como logo. Envie uma imagem PNG, JPG ou WebP.");
+      return;
+    }
+    if(file.size > LOGO_MAX_BYTES){
+      toast("A logo tem mais de 3 MB. Envie uma versão menor (PNG ou JPG) e tente de novo.");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onerror = function(){ toast("Não consegui ler esse arquivo. Tente outra imagem."); };
+    reader.onload = function(){
+      var img = new Image();
+      img.onerror = function(){ toast("Não consegui abrir essa imagem. Tente outro arquivo PNG, JPG ou WebP."); };
+      img.onload = function(){
+        /* reduz pra no máx. 900px: PDF leve, sem perder nitidez no topo */
+        var scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.max(1, Math.round(img.naturalWidth * scale));
+        var h = Math.max(1, Math.round(img.naturalHeight * scale));
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        var isJpeg = file.type === "image/jpeg";
+        logo = {
+          dataUrl: isJpeg ? canvas.toDataURL("image/jpeg", 0.92) : canvas.toDataURL("image/png"),
+          format: isJpeg ? "JPEG" : "PNG",
+          ratio: w / h,
+          name: file.name
+        };
+        setLogoUI();
+        render();
+        toast("Logo adicionada — já aparece na prévia e sai no PDF.");
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  $("btnLogo").addEventListener("click", function(){ $("logoInput").click(); });
+  $("btnLogoRemove").addEventListener("click", function(){ removeLogo(false); });
+  $("logoInput").addEventListener("change", function(){
+    processLogoFile(this.files && this.files[0]);
+    this.value = ""; /* permite reenviar o mesmo arquivo depois de remover */
+  });
+  var logoBox = $("logoBox");
+  ["dragenter","dragover"].forEach(function(ev){
+    logoBox.addEventListener(ev, function(e){ e.preventDefault(); logoBox.classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    logoBox.addEventListener(ev, function(e){ e.preventDefault(); logoBox.classList.remove("drag"); });
+  });
+  logoBox.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    processLogoFile(f);
+  });
+
+  /* ---------- PDF (jsPDF) ---------- */
+  function gerarPdf(){
+    var c = render();
+    if(!window.jspdf || !window.jspdf.jsPDF){
+      toast("O gerador de PDF não carregou (sem conexão?). Conecte-se e toque de novo, ou imprima esta página pelo navegador (Ctrl+P) escolhendo “Salvar como PDF” — sai só a folha do orçamento.");
+      return;
+    }
+    var doc = new window.jspdf.jsPDF({unit:"mm", format:"a4"});
+    var W = 210, M = 16, R = W - M, y = 0;
+    var dark = [34,26,18], orange = [232,93,4], muted = [111,98,85], line = [238,228,212];
+
+    doc.setFillColor(dark[0],dark[1],dark[2]); doc.rect(0,0,W,34,"F");
+    doc.setFillColor(orange[0],orange[1],orange[2]); doc.rect(0,34,W,2.2,"F");
+    var titleX = M;
+    if(logo){
+      /* logo numa caixinha branca (funciona com fundo transparente ou branco) */
+      var maxW = 40, maxH = 24, lw = maxW, lh = lw / logo.ratio;
+      if(lh > maxH){ lh = maxH; lw = lh * logo.ratio; }
+      var pad = 2, boxW = lw + pad*2, boxH = lh + pad*2, boxY = (34 - boxH)/2;
+      doc.setFillColor(255,255,255);
+      doc.roundedRect(M, boxY, boxW, boxH, 2.5, 2.5, "F");
+      try{ doc.addImage(logo.dataUrl, logo.format, M+pad, boxY+pad, lw, lh); }catch(e){}
+      titleX = M + boxW + 6;
+    }
+    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(24);
+    doc.text("ORÇAMENTO", titleX, 17);
+    doc.setFontSize(11); doc.setTextColor(255,179,122);
+    doc.text("Impressão 3D em filamento", titleX, 25);
+    doc.setFontSize(10); doc.setTextColor(216,201,180); doc.setFont("helvetica","normal");
+    doc.text("Nº "+numeroOrcamento(), R, 14, {align:"right"});
+    doc.text(hoje(), R, 21, {align:"right"});
+    y = 48;
+
+    var empresa = txt("empresa") || "Orçamento de impressão 3D";
+    doc.setTextColor(160,138,109); doc.setFontSize(8.5); doc.setFont("helvetica","bold");
+    doc.text("DE", M, y); doc.text("PARA", 118, y);
+    doc.setTextColor(dark[0],dark[1],dark[2]); doc.setFontSize(15);
+    var empLines = doc.splitTextToSize(empresa, 92);
+    doc.text(empLines, M, y+7);
+    var cliLines = doc.splitTextToSize(txt("cliente") || "—", 74);
+    doc.text(cliLines, 118, y+7);
+    var blockH = Math.max(empLines.length, cliLines.length) * 6.5;
+    y += 7 + blockH;
+    if(txt("whats")){
+      doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(muted[0],muted[1],muted[2]);
+      doc.text("WhatsApp: "+txt("whats"), M, y+1); y += 6;
+    }
+    y += 6;
+
+    /* item box */
+    var peca = txt("peca") || "Peça impressa em 3D";
+    var specs = [txt("material"), txt("cor"), fmtNum(c.gramas)+" g por peça",
+      tempoLabel(c.horasDec)+" de impressão por peça"].filter(Boolean).join("  ·  ");
+    doc.setFont("helvetica","bold"); doc.setFontSize(13.5);
+    var pecaLines = doc.splitTextToSize(peca + (c.qtd>1 ? " — "+c.qtd+" unidades" : ""), R-M-10);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10.5);
+    var specLines = doc.splitTextToSize(specs, R-M-10);
+    var boxH = 8 + pecaLines.length*6 + specLines.length*5 + 4;
+    doc.setFillColor(250,245,236); doc.setDrawColor(234,223,202);
+    doc.roundedRect(M, y, R-M, boxH, 3, 3, "FD");
+    doc.setTextColor(dark[0],dark[1],dark[2]); doc.setFont("helvetica","bold"); doc.setFontSize(13.5);
+    doc.text(pecaLines, M+5, y+9);
+    doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(muted[0],muted[1],muted[2]);
+    doc.text(specLines, M+5, y+9+pecaLines.length*6+2);
+    y += boxH + 8;
+
+    /* breakdown */
+    function row(label, value, bold){
+      doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(11);
+      doc.setTextColor(bold ? dark[0] : 87, bold ? dark[1] : 73, bold ? dark[2] : 58);
+      var lines = doc.splitTextToSize(label, 128);
+      doc.text(lines, M, y);
+      doc.setTextColor(dark[0],dark[1],dark[2]);
+      doc.text(value, R, y, {align:"right"});
+      y += lines.length*5.4 + 2.6;
+      doc.setDrawColor(line[0],line[1],line[2]); doc.line(M, y-2.2, R, y-2.2);
+      y += 3.4;
+    }
+    row(peca + (c.qtd>1 ? " — "+c.qtd+" un × "+brl(c.unitBruto) : ""), brl(c.bruto), false);
+    row("Subtotal", brl(c.bruto), true);
+    if(c.descVal > 0){
+      row(discountMode === "pct" ? "Desconto ("+fmtNum(num("desconto"))+"%)" : "Desconto",
+        "- "+brl(c.descVal), false);
+    }
+    y += 3;
+
+    /* total box */
+    doc.setFillColor(dark[0],dark[1],dark[2]);
+    doc.roundedRect(M, y, R-M, 22, 3.5, 3.5, "F");
+    doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(13);
+    doc.text("Total", M+6, y+10);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(216,201,180);
+    doc.text(c.qtd>1 ? brl(c.porPeca)+" por peça" : "valor final da peça", M+6, y+16.5);
+    doc.setFont("helvetica","bold"); doc.setFontSize(21); doc.setTextColor(255,140,59);
+    doc.text(brl(c.total), R-6, y+14.5, {align:"right"});
+    y += 22 + 12;
+
+    /* terms */
+    doc.setTextColor(160,138,109); doc.setFontSize(8.5); doc.setFont("helvetica","bold");
+    doc.text("PRAZO DE ENTREGA", M, y); doc.text("VALIDADE", 118, y);
+    doc.setTextColor(dark[0],dark[1],dark[2]); doc.setFontSize(11.5);
+    var prazoLines = doc.splitTextToSize(txt("prazo") || "A combinar", 92);
+    doc.text(prazoLines, M, y+6.5);
+    var dias = num("validade");
+    var valTxt = dias ? fmtNum(dias)+" dias (até "+validadeData(dias)+")" : "A combinar";
+    doc.text(doc.splitTextToSize(valTxt, 74), 118, y+6.5);
+    y += 6.5 + Math.max(prazoLines.length,1)*5.5 + 6;
+
+    if(txt("obs")){
+      doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(87,73,58);
+      var obsLines = doc.splitTextToSize(txt("obs"), R-M-10);
+      var obsH = obsLines.length*5.2 + 8;
+      if(y + obsH > 272){ doc.addPage(); y = 20; }
+      doc.setFillColor(250,245,236);
+      doc.roundedRect(M, y, R-M, obsH, 3, 3, "F");
+      doc.text(obsLines, M+5, y+7.5);
+      y += obsH + 8;
+    }
+
+    doc.setDrawColor(line[0],line[1],line[2]); doc.line(M, 278, R, 278);
+    doc.setFont("helvetica","normal"); doc.setFontSize(8.5); doc.setTextColor(160,138,109);
+    doc.text(doc.splitTextToSize(
+      "Valores calculados a partir dos custos informados por quem emite. Prazo contado a partir da aprovação e do pagamento combinado.",
+      R-M), M, 283);
+
+    var slug = peca.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "peca-3d";
+    doc.save("orcamento-"+slug+".pdf");
+    toast("PDF gerado: orcamento-"+slug+".pdf — confira a pasta de downloads e envie ao cliente.");
+  }
+  $("btnPdf").addEventListener("click", gerarPdf);
+  $("btnPdfMobile").addEventListener("click", gerarPdf);
+  /* ---------- copy summary ---------- */
+  $("btnCopy").addEventListener("click", function(){
+    var c = render();
+    var lines = [];
+    lines.push("*Orçamento — "+(txt("empresa") || "Impressão 3D")+"*");
+    if(txt("cliente")) lines.push("Cliente: "+txt("cliente"));
+    lines.push("Peça: "+(txt("peca") || "Peça impressa em 3D")+(c.qtd>1 ? " ("+c.qtd+" un)" : ""));
+    lines.push("Material: "+[txt("material"),txt("cor")].filter(Boolean).join(" · "));
+    lines.push("*Total: "+brl(c.total)+"*"+(c.qtd>1 ? " ("+brl(c.porPeca)+"/peça)" : ""));
+    if(txt("prazo")) lines.push("Prazo: "+txt("prazo"));
+    var dias = num("validade");
+    if(dias) lines.push("Validade: "+fmtNum(dias)+" dias (até "+validadeData(dias)+")");
+    if(txt("obs")) lines.push(txt("obs"));
+    var text = lines.join("\n");
+    function done(){ toast("Resumo copiado. É só colar na conversa do WhatsApp."); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("Não consegui copiar automaticamente neste aparelho."); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  /* start with the simple example so the preview is alive */
+  var start = EXAMPLES.simples;
+  FIELDS.forEach(function(f){ $(f).value = start[f] != null ? start[f] : ""; });
+  render();
+})();
+</script>
+</body>
+</html>
