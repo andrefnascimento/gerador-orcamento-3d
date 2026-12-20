@@ -206,9 +206,15 @@
       .btn.primary:hover{filter:brightness(1.06)}
       .btn:active{transform:translateY(1px)}
       .btn svg{flex:0 0 auto}
-      .toast{display:none;margin-top:12px;border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;
-        background:var(--accent-soft);border:1px solid var(--accent);color:var(--ink)}
+      /* aviso fixo: visível mesmo tocando no botão da barra inferior, longe da prévia */
+      .toast{display:none;position:fixed;z-index:60;left:16px;right:16px;max-width:560px;margin:0 auto;
+        bottom:calc(96px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+        border-radius:12px;padding:12px 14px;font-size:14px;font-weight:600;line-height:1.45;
+        background:var(--accent-soft);border:1.5px solid var(--accent);color:var(--ink);
+        box-shadow:0 14px 34px rgba(50,30,5,.28)}
+      @media (min-width:960px){.toast{bottom:24px}}
       .toast.show{display:block}
+      .toast a{color:var(--accent);font-weight:800;text-underline-offset:2px}
       .privacy{font-size:13px;color:var(--muted);margin:14px 2px 0}
       footer{margin:30px 0 8px;font-size:13px;color:var(--muted);text-align:center}
 
@@ -239,11 +245,11 @@
       <section class="intro">
         <div>
           <h1>Orçamento de impressão 3D, <span class="hl">pronto pra enviar.</span></h1>
-          <p>Preencha os custos da peça em filamento, confira o total e baixe um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.</p>
+          <p>Preencha os custos da peça em filamento, confira o total e gere um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.</p>
           <div class="steps" aria-hidden="true">
             <span class="step"><b>1</b> Preencha</span>
             <span class="step"><b>2</b> Confira o total</span>
-            <span class="step"><b>3</b> Baixe o PDF</span>
+            <span class="step"><b>3</b> Salve o PDF</span>
           </div>
         </div>
         <svg class="spool" viewBox="0 0 140 140" role="img" aria-label="Carretel de filamento laranja">
@@ -407,22 +413,20 @@
           <p class="preview-label">Prévia do documento</p>
           <article class="sheet" id="sheet" aria-label="Prévia do orçamento"></article>
           <div class="actions">
+            <!-- um botão principal só: no aparelho que compartilha arquivo (iPhone/Android)
+                 ele vira "Salvar / Compartilhar PDF"; no computador, baixa direto -->
             <button type="button" class="btn primary" id="btnPdf">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
               Baixar PDF do orçamento
             </button>
-            <button type="button" class="btn" id="btnShare" hidden>
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-              Compartilhar / Salvar PDF
-            </button>
-            <p class="actions-note" id="shareNote" hidden>No celular, <strong>Compartilhar / Salvar</strong> abre as opções do aparelho: salvar em Arquivos ou Downloads, ou enviar direto no WhatsApp e e-mail.</p>
+            <p class="actions-note" id="shareNote" hidden>Neste aparelho, <strong>Salvar / Compartilhar PDF</strong> abre as opções do celular: salvar em Arquivos ou Downloads, ou enviar direto no WhatsApp e e-mail.</p>
             <button type="button" class="btn" id="btnCopy">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
               Copiar resumo pra colar no WhatsApp
             </button>
           </div>
           <p class="toast" id="toast" role="status"></p>
-          <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. A logo também fica só no seu aparelho. Nada é enviado nem salvo: ao fechar a página, o orçamento some, então baixe o PDF antes.</p>
+          <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. A logo também fica só no seu aparelho. Nada é enviado nem salvo: ao fechar a página, o orçamento some, então salve o PDF antes.</p>
         </div>
       </div>
 
@@ -431,9 +435,6 @@
 
     <div class="sticky-bar">
       <div class="sum"><small>Total</small><b id="stickyTotal">R$ 0,00</b></div>
-      <button type="button" class="btn icon" id="btnShareMobile" hidden aria-label="Compartilhar ou salvar PDF" title="Compartilhar / Salvar PDF">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
-      </button>
       <button type="button" class="btn primary" id="btnPdfMobile">Baixar PDF</button>
     </div>
 <script>
@@ -876,8 +877,14 @@
   }
   var shareSuportado = podeCompartilharArquivo();
   if(shareSuportado){
-    $("btnShare").hidden = false;
-    $("btnShareMobile").hidden = false;
+    /* Neste aparelho (iPhone/Android) o download direto de blob não faz nada —
+       confirmado em iPhone real: tocar em "Baixar" não acontecia coisa alguma.
+       Então o botão principal É o salvar/compartilhar, sem um segundo botão
+       duplicado e confuso do lado. No computador, segue o download direto. */
+    var shareIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+    $("btnPdf").innerHTML = shareIcon + "Salvar / Compartilhar PDF";
+    $("btnPdfMobile").textContent = "Salvar PDF";
+    $("btnPdfMobile").setAttribute("aria-label", "Salvar ou compartilhar PDF");
     $("shareNote").hidden = false;
   }
 
@@ -895,9 +902,28 @@
     document.body.removeChild(a);
     /* revoga depois: cedo demais cancela o download em alguns navegadores */
     setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
-    toast(shareSuportado
-      ? "Baixando "+pdf.filename+" — confira Downloads/Arquivos. Se o aparelho só mostrar o PDF, use “Compartilhar / Salvar PDF” pra guardar ou enviar."
-      : "Baixando "+pdf.filename+" — confira a pasta de downloads e envie ao cliente.");
+    toast("Baixando "+pdf.filename+" — confira a pasta de downloads e envie ao cliente.");
+  }
+
+  /* Se o compartilhamento falhar, nada de botão morto nem de cair no download
+     que o celular ignora: aviso visível com um link tocável que abre o PDF,
+     de onde dá pra salvar pelo botão compartilhar do próprio visualizador. */
+  function mostrarFallbackPdf(pdf){
+    var url = URL.createObjectURL(pdf.blob);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 300000);
+    var t = $("toast");
+    t.textContent = "Não consegui abrir o compartilhamento neste aparelho. ";
+    var a = document.createElement("a");
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Toque aqui pra abrir o PDF";
+    t.appendChild(a);
+    t.appendChild(document.createTextNode(
+      " e salve pelo botão compartilhar do visualizador — ou toque em “Salvar / Compartilhar PDF” pra tentar de novo."));
+    t.classList.add("show");
+    clearTimeout(toast._h);
+    toast._h = setTimeout(function(){ t.classList.remove("show"); }, 30000);
   }
 
   function baixarPdf(){
@@ -913,9 +939,9 @@
     if(!pdf) return;
     var arquivo;
     try{ arquivo = new File([pdf.blob], pdf.filename, {type:"application/pdf"}); }
-    catch(e){ baixarBlob(pdf); return; }
+    catch(e){ mostrarFallbackPdf(pdf); return; }
     if(!navigator.canShare || !navigator.canShare({files:[arquivo]})){
-      baixarBlob(pdf);
+      mostrarFallbackPdf(pdf);
       return;
     }
     navigator.share({
@@ -926,18 +952,23 @@
       toast("Pronto: "+pdf.filename+" compartilhado/salvo pelo menu do aparelho.");
     }).catch(function(err){
       if(err && err.name === "AbortError"){
-        toast("Compartilhamento cancelado — o PDF não foi salvo. Toque em “Baixar PDF” ou tente compartilhar de novo.");
+        toast("Compartilhamento cancelado — o PDF ainda não foi salvo. Toque em “Salvar / Compartilhar PDF” pra tentar de novo.");
       } else {
-        /* share falhou por outro motivo: cai pro download direto, sem deixar a pessoa na mão */
-        baixarBlob(pdf);
+        /* share falhou por outro motivo: aviso visível com link pro PDF,
+           nunca o download silencioso que o celular ignora */
+        mostrarFallbackPdf(pdf);
       }
     });
   }
 
-  $("btnPdf").addEventListener("click", baixarPdf);
-  $("btnPdfMobile").addEventListener("click", baixarPdf);
-  $("btnShare").addEventListener("click", compartilharPdf);
-  $("btnShareMobile").addEventListener("click", compartilharPdf);
+  /* Botão principal único: compartilhar/salvar onde o aparelho suporta arquivo,
+     download direto no computador. Nenhum botão morto, nenhum duplicado. */
+  function acaoPrincipalPdf(){
+    if(shareSuportado) compartilharPdf();
+    else baixarPdf();
+  }
+  $("btnPdf").addEventListener("click", acaoPrincipalPdf);
+  $("btnPdfMobile").addEventListener("click", acaoPrincipalPdf);
   /* ---------- copy summary ---------- */
   $("btnCopy").addEventListener("click", function(){
     var c = render();
