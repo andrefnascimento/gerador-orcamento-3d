@@ -200,7 +200,9 @@
       .btn{min-height:54px;width:100%;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);
         font-weight:800;font-size:16px;line-height:1.25;text-align:center;padding:12px 18px;
         display:inline-flex;align-items:center;justify-content:center;gap:9px}
+      .btn[hidden]{display:none !important}
       .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-size:17px}
+      .actions-note{font-size:13px;color:var(--muted);margin:0 2px;line-height:1.45}
       .btn.primary:hover{filter:brightness(1.06)}
       .btn:active{transform:translateY(1px)}
       .btn svg{flex:0 0 auto}
@@ -219,6 +221,7 @@
       .sticky-bar .sum small{display:block;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
       .sticky-bar .sum b{font-family:"IBM Plex Mono",monospace;font-size:clamp(18px,5.5vw,21px);color:var(--accent);white-space:nowrap}
       .sticky-bar .btn{width:auto;flex:0 0 auto;white-space:nowrap;min-height:52px;padding:10px 20px}
+      .sticky-bar .btn.icon{padding:10px 15px}
       @media (min-width:960px){.sticky-bar{display:none}}
 
       @media print{
@@ -408,6 +411,11 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg>
               Baixar PDF do orçamento
             </button>
+            <button type="button" class="btn" id="btnShare" hidden>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+              Compartilhar / Salvar PDF
+            </button>
+            <p class="actions-note" id="shareNote" hidden>No celular, <strong>Compartilhar / Salvar</strong> abre as opções do aparelho: salvar em Arquivos ou Downloads, ou enviar direto no WhatsApp e e-mail.</p>
             <button type="button" class="btn" id="btnCopy">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
               Copiar resumo pra colar no WhatsApp
@@ -423,6 +431,9 @@
 
     <div class="sticky-bar">
       <div class="sum"><small>Total</small><b id="stickyTotal">R$ 0,00</b></div>
+      <button type="button" class="btn icon" id="btnShareMobile" hidden aria-label="Compartilhar ou salvar PDF" title="Compartilhar / Salvar PDF">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>
+      </button>
       <button type="button" class="btn primary" id="btnPdfMobile">Baixar PDF</button>
     </div>
 <script>
@@ -711,11 +722,14 @@
   });
 
   /* ---------- PDF (jsPDF) ---------- */
-  function gerarPdf(){
+  /* Constrói o PDF e devolve {blob, filename} — quem chama decide baixar ou compartilhar.
+     Nunca abre o PDF numa aba nova como ação principal: no celular isso só mostra o
+     visualizador, sem opção clara de salvar. */
+  function construirPdf(){
     var c = render();
     if(!window.jspdf || !window.jspdf.jsPDF){
       toast("O gerador de PDF não carregou (sem conexão?). Conecte-se e toque de novo, ou imprima esta página pelo navegador (Ctrl+P) escolhendo “Salvar como PDF” — sai só a folha do orçamento.");
-      return;
+      return null;
     }
     var doc = new window.jspdf.jsPDF({unit:"mm", format:"a4"});
     var W = 210, M = 16, R = W - M, y = 0;
@@ -837,11 +851,93 @@
 
     var slug = peca.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")
       .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "peca-3d";
-    doc.save("orcamento-"+slug+".pdf");
-    toast("PDF gerado: orcamento-"+slug+".pdf — confira a pasta de downloads e envie ao cliente.");
+    var filename = "orcamento-"+slug+".pdf";
+    var blob;
+    try{ blob = doc.output("blob"); }
+    catch(e){
+      toast("Não consegui gerar o PDF neste aparelho. Tente de novo ou imprima a página pelo navegador (Ctrl+P) escolhendo “Salvar como PDF”.");
+      return null;
+    }
+    /* garante o tipo certo mesmo se o navegador devolver um blob genérico */
+    if(blob && blob.type !== "application/pdf"){
+      blob = new Blob([blob], {type:"application/pdf"});
+    }
+    return { blob: blob, filename: filename };
   }
-  $("btnPdf").addEventListener("click", gerarPdf);
-  $("btnPdfMobile").addEventListener("click", gerarPdf);
+
+  /* O aparelho sabe compartilhar arquivo (iOS/Android)? Testa com um PDF de mentira,
+     sem gerar o orçamento de verdade só pra decidir se o botão aparece. */
+  function podeCompartilharArquivo(){
+    if(!navigator.share || !navigator.canShare || typeof File === "undefined") return false;
+    try{
+      var teste = new File(["%PDF-"], "orcamento.pdf", {type:"application/pdf"});
+      return navigator.canShare({files:[teste]});
+    }catch(e){ return false; }
+  }
+  var shareSuportado = podeCompartilharArquivo();
+  if(shareSuportado){
+    $("btnShare").hidden = false;
+    $("btnShareMobile").hidden = false;
+    $("shareNote").hidden = false;
+  }
+
+  /* Download real: link temporário com download=nome-do-arquivo apontando pro blob.
+     Sem window.open e sem target=_blank, pra não cair no visualizador de PDF. */
+  function baixarBlob(pdf){
+    var url = URL.createObjectURL(pdf.blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = pdf.filename;
+    a.rel = "noopener";
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    /* revoga depois: cedo demais cancela o download em alguns navegadores */
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    toast(shareSuportado
+      ? "Baixando "+pdf.filename+" — confira Downloads/Arquivos. Se o aparelho só mostrar o PDF, use “Compartilhar / Salvar PDF” pra guardar ou enviar."
+      : "Baixando "+pdf.filename+" — confira a pasta de downloads e envie ao cliente.");
+  }
+
+  function baixarPdf(){
+    var pdf = construirPdf();
+    if(pdf) baixarBlob(pdf);
+  }
+
+  /* Compartilhar/salvar pelo menu do aparelho: Salvar em Arquivos/Downloads,
+     WhatsApp, e-mail etc. Precisa nascer do toque, então o PDF é gerado de forma
+     síncrona aqui dentro, antes do navigator.share. */
+  function compartilharPdf(){
+    var pdf = construirPdf();
+    if(!pdf) return;
+    var arquivo;
+    try{ arquivo = new File([pdf.blob], pdf.filename, {type:"application/pdf"}); }
+    catch(e){ baixarBlob(pdf); return; }
+    if(!navigator.canShare || !navigator.canShare({files:[arquivo]})){
+      baixarBlob(pdf);
+      return;
+    }
+    navigator.share({
+      files:[arquivo],
+      title:"Orçamento de impressão 3D",
+      text:"Orçamento de impressão 3D em PDF ("+pdf.filename+")"
+    }).then(function(){
+      toast("Pronto: "+pdf.filename+" compartilhado/salvo pelo menu do aparelho.");
+    }).catch(function(err){
+      if(err && err.name === "AbortError"){
+        toast("Compartilhamento cancelado — o PDF não foi salvo. Toque em “Baixar PDF” ou tente compartilhar de novo.");
+      } else {
+        /* share falhou por outro motivo: cai pro download direto, sem deixar a pessoa na mão */
+        baixarBlob(pdf);
+      }
+    });
+  }
+
+  $("btnPdf").addEventListener("click", baixarPdf);
+  $("btnPdfMobile").addEventListener("click", baixarPdf);
+  $("btnShare").addEventListener("click", compartilharPdf);
+  $("btnShareMobile").addEventListener("click", compartilharPdf);
   /* ---------- copy summary ---------- */
   $("btnCopy").addEventListener("click", function(){
     var c = render();
