@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>Orçamento 3D Filamento</title>
+    <title>Orçamento 3D — Filamento e Resina</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -60,6 +60,24 @@
       .chip:hover{border-color:var(--accent);color:var(--accent)}
       .chip.ghost{border-style:dashed;color:var(--muted)}
       .examples-note{font-size:13px;color:var(--muted);margin:2px 0 0}
+
+      /* ---------- abas filamento / resina ---------- */
+      .mode-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 2px}
+      .mode-tab{display:flex;align-items:center;gap:12px;text-align:left;min-height:66px;
+        background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);
+        padding:12px 16px;box-shadow:var(--shadow)}
+      .mode-tab svg{flex:0 0 auto;color:var(--accent)}
+      .mode-tab .t{display:block;font-weight:900;font-size:17px;line-height:1.2}
+      .mode-tab .d{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+      .mode-tab[aria-selected="true"]{background:var(--dark);border-color:var(--dark);color:#fff}
+      .mode-tab[aria-selected="true"] .d{color:#d8c9b4}
+      @media (prefers-color-scheme: dark){
+        .mode-tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#1a1206}
+        .mode-tab[aria-selected="true"] .d{color:#4a2c10}
+        .mode-tab[aria-selected="true"] svg{color:#1a1206}
+      }
+      .field[hidden],.spool[hidden]{display:none !important}
+      @media (max-width:560px){.mode-tab{padding:12px;gap:9px}.mode-tab .t{font-size:16px}}
 
       /* ---------- layout ---------- */
       .layout{display:grid;gap:22px;margin-top:18px;align-items:start}
@@ -235,7 +253,7 @@
 
       @media print{
         body{background:#fff;padding:0}
-        .intro,.steps,.examples,.examples-note,form,.totals,.actions,.toast,.privacy,footer,.sticky-bar,.preview-label{display:none !important}
+        .intro,.steps,.mode-tabs,.examples,.examples-note,form,.totals,.actions,.toast,.privacy,footer,.sticky-bar,.preview-label{display:none !important}
         .wrap{max-width:none;padding:0}
         .layout{display:block;margin:0}
         .sheet{box-shadow:none;border-radius:0}
@@ -248,14 +266,14 @@
       <section class="intro">
         <div>
           <h1>Orçamento de impressão 3D, <span class="hl">pronto pra enviar.</span></h1>
-          <p>Preencha os custos da peça em filamento, confira o total e gere um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.</p>
+          <p id="introText">Preencha os custos da peça em filamento, confira o total e gere um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.</p>
           <div class="steps" aria-hidden="true">
             <span class="step"><b>1</b> Preencha</span>
             <span class="step"><b>2</b> Confira o total</span>
             <span class="step"><b>3</b> Salve o PDF</span>
           </div>
         </div>
-        <svg class="spool" viewBox="0 0 140 140" role="img" aria-label="Carretel de filamento laranja">
+        <svg class="spool" id="iconFilamento" viewBox="0 0 140 140" role="img" aria-label="Carretel de filamento laranja">
           <circle cx="70" cy="70" r="62" fill="none" stroke="var(--line)" stroke-width="5"/>
           <circle cx="70" cy="70" r="50" fill="none" stroke="#e85d04" stroke-width="7"/>
           <circle cx="70" cy="70" r="39" fill="none" stroke="#f48c06" stroke-width="7"/>
@@ -263,13 +281,31 @@
           <circle cx="70" cy="70" r="15" fill="var(--surface)" stroke="var(--line)" stroke-width="4"/>
           <path d="M118 96 C 134 108, 128 128, 112 134" fill="none" stroke="#e85d04" stroke-width="5" stroke-linecap="round"/>
         </svg>
+        <svg class="spool" id="iconResina" viewBox="0 0 140 140" role="img" aria-label="Gota de resina laranja" hidden>
+          <path d="M70 14 C 70 14, 28 62, 28 90 a42 42 0 0 0 84 0 C 112 62, 70 14, 70 14 Z"
+            fill="var(--accent-soft)" stroke="#e85d04" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M44 92 a26 26 0 0 0 20 24" fill="none" stroke="#f48c06" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="88" cy="84" r="5" fill="#faa307"/>
+          <circle cx="98" cy="102" r="3.5" fill="#f48c06"/>
+        </svg>
       </section>
+
+      <div class="mode-tabs" role="tablist" aria-label="Tipo de impressão">
+        <button type="button" class="mode-tab" role="tab" id="tabFilamento" data-modo="filamento" aria-selected="true">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="1.6"/></svg>
+          <span><span class="t">Filamento</span><span class="d">PLA, PETG, ABS… custo por grama</span></span>
+        </button>
+        <button type="button" class="mode-tab" role="tab" id="tabResina" data-modo="resina" aria-selected="false">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c0 0-6.5 7-6.5 11a6.5 6.5 0 0 0 13 0c0-4-6.5-11-6.5-11Z"/><path d="M9.2 14.5a2.9 2.9 0 0 0 2 3"/></svg>
+          <span><span class="t">Resina</span><span class="d">SLA/MSLA, lavagem e cura UV</span></span>
+        </button>
+      </div>
 
       <div class="examples" role="group" aria-label="Exemplos para começar">
         <span>Começar de um exemplo</span>
-        <button type="button" class="chip" data-example="simples">Peça simples</button>
-        <button type="button" class="chip" data-example="studio">Studio 3D Lendário</button>
-        <button type="button" class="chip" data-example="lote">Lote de peças</button>
+        <button type="button" class="chip" id="ex1" data-example="simples">Peça simples</button>
+        <button type="button" class="chip" id="ex2" data-example="studio">Studio 3D Lendário</button>
+        <button type="button" class="chip" id="ex3" data-example="lote">Lote de peças</button>
         <button type="button" class="chip ghost" data-example="limpar">Limpar tudo</button>
       </div>
       <p class="examples-note">Toque num exemplo pra preencher os campos, ou preencha do seu jeito. Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Nada do que você digita fica salvo.</p>
@@ -319,7 +355,7 @@
                   <label for="peca">Nome da peça</label>
                   <div class="in"><input id="peca" type="text" placeholder="Ex.: Suporte de celular articulado" /></div>
                 </div>
-                <div class="field">
+                <div class="field only-filamento">
                   <label for="material">Material</label>
                   <div class="in">
                     <select id="material">
@@ -327,17 +363,39 @@
                     </select>
                   </div>
                 </div>
+                <div class="field only-resina" hidden>
+                  <label for="resinaTipo">Tipo de resina</label>
+                  <div class="in">
+                    <select id="resinaTipo">
+                      <option>Resina padrão</option><option>Resina ABS-like</option><option>Resina flexível</option><option>Resina lavável em água</option><option>Resina de alta temperatura</option><option>Resina transparente</option><option>Outra resina</option>
+                    </select>
+                  </div>
+                </div>
                 <div class="field">
                   <label for="cor">Cor</label>
                   <div class="in"><input id="cor" type="text" placeholder="Ex.: Preto" /></div>
                 </div>
-                <div class="field">
+                <div class="field only-filamento">
                   <label for="gramas">Filamento por peça</label>
                   <div class="in"><input id="gramas" type="text" inputmode="decimal" /><span class="affix pos">g</span></div>
                 </div>
-                <div class="field">
+                <div class="field only-resina" hidden>
+                  <div class="discount-head">
+                    <label for="resinaVolume">Resina por peça</label>
+                    <span class="seg" role="group" aria-label="Unidade da resina">
+                      <button type="button" id="unidadeMl" aria-pressed="true">ml</button>
+                      <button type="button" id="unidadeG" aria-pressed="false">g</button>
+                    </span>
+                  </div>
+                  <div class="in"><input id="resinaVolume" type="text" inputmode="decimal" /><span class="affix pos" id="resinaVolumeAffix">ml</span></div>
+                </div>
+                <div class="field only-filamento">
                   <label for="precoKg">Preço do filamento</label>
                   <div class="in"><span class="affix pre">R$</span><input id="precoKg" type="text" inputmode="decimal" /><span class="affix pos">/kg</span></div>
+                </div>
+                <div class="field only-resina" hidden>
+                  <label for="resinaPreco">Preço da resina</label>
+                  <div class="in"><span class="affix pre">R$</span><input id="resinaPreco" type="text" inputmode="decimal" /><span class="affix pos" id="resinaPrecoAffix">/L</span></div>
                 </div>
                 <div class="field">
                   <label for="qtd">Quantidade de peças</label>
@@ -357,12 +415,28 @@
               <legend><span class="n">3</span> Custos e margem</legend>
               <div class="grid">
                 <div class="field">
-                  <label for="custoHora">Custo da máquina por hora <span class="hint">energia + manutenção + desgaste</span></label>
+                  <label for="custoHora">Custo da máquina por hora <span class="hint" id="custoHoraHint">energia + manutenção + desgaste</span></label>
                   <div class="in"><span class="affix pre">R$</span><input id="custoHora" type="text" inputmode="decimal" /><span class="affix pos">/h</span></div>
                 </div>
-                <div class="field">
+                <div class="field only-filamento">
                   <label for="maoObra">Mão de obra e acabamento <span class="hint">por peça</span></label>
                   <div class="in"><span class="affix pre">R$</span><input id="maoObra" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field only-resina" hidden>
+                  <label for="alcool">Álcool e lavagem <span class="hint">por peça — 0 se for lavável em água</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="alcool" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field only-resina" hidden>
+                  <label for="curaUv">Cura UV <span class="hint">por peça — energia e desgaste da estação</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="curaUv" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field only-resina" hidden>
+                  <label for="epi">EPI e consumíveis <span class="hint">por peça — luvas, filtro, papel…</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="epi" type="text" inputmode="decimal" /></div>
+                </div>
+                <div class="field only-resina" hidden>
+                  <label for="acabamento">Acabamento e pintura <span class="hint">por peça — mão de obra, primer, tinta</span></label>
+                  <div class="in"><span class="affix pre">R$</span><input id="acabamento" type="text" inputmode="decimal" /></div>
                 </div>
                 <div class="field">
                   <label for="embalagem">Embalagem <span class="hint">por peça</span></label>
@@ -433,7 +507,7 @@
         </div>
       </div>
 
-      <footer>Calculadora gratuita de orçamento para impressão 3D em filamento. Os valores são calculados dos custos que você informa — confira antes de enviar.</footer>
+      <footer id="footerText">Calculadora gratuita de orçamento para impressão 3D em filamento. Os valores são calculados dos custos que você informa — confira antes de enviar.</footer>
     </main>
 
     <div class="sticky-bar">
@@ -444,9 +518,13 @@
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var FIELDS = ["empresa","cliente","whats","peca","material","cor","gramas","precoKg","qtd",
-    "horas","minutos","custoHora","maoObra","embalagem","margem","desconto","prazo","validade","obs"];
+  var FIELDS = ["empresa","cliente","whats","peca","material","resinaTipo","cor","gramas","precoKg",
+    "resinaVolume","resinaPreco","qtd","horas","minutos","custoHora","maoObra",
+    "alcool","curaUv","epi","acabamento","embalagem","margem","desconto","prazo","validade","obs"];
   var discountMode = "pct"; // "pct" | "rs"
+  var modo = "filamento"; // "filamento" | "resina" — cada modo guarda seus campos
+  var unidadeResina = "ml"; // "ml" (preço por litro) | "g" (preço por kg)
+  var valoresResina = { ml:{volume:"",preco:""}, g:{volume:"",preco:""} };
   /* logo: só em memória nesta aba (data URL) — nunca sai do aparelho */
   var logo = null; // { dataUrl, format:"PNG"|"JPEG", ratio: largura/altura, name }
 
@@ -465,9 +543,29 @@
       custoHora:"6", maoObra:"3", embalagem:"1,50", margem:"60", desconto:"10",
       prazo:"5 dias úteis após aprovação", validade:"10",
       obs:"Desconto de lote já aplicado. Arte da logo enviada pelo cliente." },
-    limpar: { empresa:"", cliente:"", whats:"", peca:"", material:"PLA", cor:"", gramas:"",
-      precoKg:"", qtd:"1", horas:"", minutos:"", custoHora:"", maoObra:"", embalagem:"",
-      margem:"40", desconto:"0", prazo:"", validade:"7", obs:"" }
+    miniatura: { empresa:"", cliente:"", whats:"", peca:"Miniatura de RPG — 32 mm",
+      resinaTipo:"Resina padrão", cor:"Cinza", resinaVolume:"18", resinaPreco:"180", qtd:"1",
+      horas:"3", minutos:"30", custoHora:"8", alcool:"3", curaUv:"2", epi:"2", acabamento:"25",
+      embalagem:"6", margem:"50", desconto:"0",
+      prazo:"5 dias úteis após aprovação", validade:"7",
+      obs:"Inclui lavagem, cura UV, remoção de suportes e acabamento." },
+    studioResina: { empresa:"Studio 3D Lendário", cliente:"", whats:"",
+      peca:"Colecionável personalizado em resina — 10 cm",
+      resinaTipo:"Resina ABS-like", cor:"A definir com o cliente", resinaVolume:"140",
+      resinaPreco:"220", qtd:"1", horas:"8", minutos:"0", custoHora:"9", alcool:"6",
+      curaUv:"4", epi:"4", acabamento:"90", embalagem:"15", margem:"50", desconto:"0",
+      prazo:"10 dias úteis após aprovação", validade:"7",
+      obs:"Inclui lavagem, cura UV, acabamento e pintura. 50% de entrada para iniciar a produção e o restante na entrega." },
+    loteResina: { empresa:"", cliente:"", whats:"", peca:"Miniaturas para jogo de tabuleiro",
+      resinaTipo:"Resina padrão", cor:"Cinza", resinaVolume:"15", resinaPreco:"170", qtd:"10",
+      horas:"0", minutos:"35", custoHora:"8", alcool:"1,50", curaUv:"1", epi:"1",
+      acabamento:"8", embalagem:"2", margem:"60", desconto:"10",
+      prazo:"7 dias úteis após aprovação", validade:"10",
+      obs:"Desconto de lote já aplicado. Inclui lavagem, cura UV e remoção de suportes." },
+    limpar: { empresa:"", cliente:"", whats:"", peca:"", material:"PLA", resinaTipo:"Resina padrão",
+      cor:"", gramas:"", precoKg:"", resinaVolume:"", resinaPreco:"", qtd:"1", horas:"",
+      minutos:"", custoHora:"", maoObra:"", alcool:"", curaUv:"", epi:"", acabamento:"",
+      embalagem:"", margem:"40", desconto:"0", prazo:"", validade:"7", obs:"" }
   };
 
   function num(id){
@@ -505,14 +603,34 @@
     return "ORC-"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes());
   }
 
+  function materialNome(){
+    return modo === "resina" ? txt("resinaTipo") : txt("material");
+  }
+  function materialQtdLabel(c){
+    return modo === "resina"
+      ? fmtNum(c.volume)+" "+c.unidade+" de resina por peça"
+      : fmtNum(c.gramas)+" g por peça";
+  }
+  function subtituloModo(){
+    return modo === "resina" ? "Impressão 3D em resina" : "Impressão 3D em filamento";
+  }
+
   function calc(){
     var gramas = num("gramas"), precoKg = num("precoKg");
+    var volume = num("resinaVolume"), precoResina = num("resinaPreco");
     var qtd = Math.max(1, Math.round(num("qtd")) || 1);
     var horasDec = num("horas") + num("minutos")/60;
-    var materialUnit = gramas/1000 * precoKg;
+    /* ml com preço por litro e g com preço por kg: nos dois casos divide por 1000 */
+    var materialUnit = modo === "resina" ? volume/1000 * precoResina : gramas/1000 * precoKg;
     var maquinaUnit = horasDec * num("custoHora");
     var maoUnit = num("maoObra"), embUnit = num("embalagem");
-    var custoUnit = materialUnit + maquinaUnit + maoUnit + embUnit;
+    var extras = modo === "resina"
+      ? [["Álcool e lavagem", num("alcool")], ["Cura UV", num("curaUv")],
+         ["EPI e consumíveis", num("epi")], ["Acabamento e pintura", num("acabamento")],
+         ["Embalagem", embUnit]]
+      : [["Mão de obra e acabamento", maoUnit], ["Embalagem", embUnit]];
+    var extrasUnit = extras.reduce(function(t, e){ return t + e[1]; }, 0);
+    var custoUnit = materialUnit + maquinaUnit + extrasUnit;
     var subtotal = custoUnit * qtd;
     var margemPct = num("margem");
     var margemVal = subtotal * margemPct/100;
@@ -521,21 +639,29 @@
     if(descVal > bruto) descVal = bruto;
     var total = Math.max(0, bruto - descVal);
     return {
-      gramas:gramas, precoKg:precoKg, qtd:qtd, horasDec:horasDec,
+      gramas:gramas, precoKg:precoKg, volume:volume, precoResina:precoResina,
+      unidade:unidadeResina, qtd:qtd, horasDec:horasDec,
       materialUnit:materialUnit, maquinaUnit:maquinaUnit, maoUnit:maoUnit, embUnit:embUnit,
+      extras:extras, extrasUnit:extrasUnit,
       custoUnit:custoUnit, subtotal:subtotal, margemPct:margemPct, margemVal:margemVal,
       bruto:bruto, unitBruto: qtd ? bruto/qtd : bruto,
       descVal:descVal, total:total, porPeca: qtd ? total/qtd : total
     };
   }
 
-  function rows(c, dark){
+  function rows(c){
     var q = c.qtd > 1 ? " × "+c.qtd : "";
     var r = [];
-    r.push(["Material — "+fmtNum(c.gramas)+" g de "+esc(txt("material"))+" a "+brl(c.precoKg)+"/kg"+q, brl(c.materialUnit*c.qtd)]);
+    if(modo === "resina"){
+      r.push(["Material — "+fmtNum(c.volume)+" "+c.unidade+" de "+esc(materialNome().toLowerCase())
+        +" a "+brl(c.precoResina)+(c.unidade === "ml" ? "/L" : "/kg")+q, brl(c.materialUnit*c.qtd)]);
+    } else {
+      r.push(["Material — "+fmtNum(c.gramas)+" g de "+esc(materialNome())+" a "+brl(c.precoKg)+"/kg"+q, brl(c.materialUnit*c.qtd)]);
+    }
     r.push(["Tempo de máquina — "+tempoLabel(c.horasDec)+" a "+brl(num("custoHora"))+"/h"+q, brl(c.maquinaUnit*c.qtd)]);
-    if(c.maoUnit > 0) r.push(["Mão de obra e acabamento"+q, brl(c.maoUnit*c.qtd)]);
-    if(c.embUnit > 0) r.push(["Embalagem"+q, brl(c.embUnit*c.qtd)]);
+    c.extras.forEach(function(e){
+      if(e[1] > 0) r.push([e[0]+q, brl(e[1]*c.qtd)]);
+    });
     return r;
   }
 
@@ -560,7 +686,11 @@
     $("stickyTotal").textContent = brl(c.total);
 
     var warn = $("warn"), msgs = [];
-    if(c.gramas === 0 || c.precoKg === 0) msgs.push("informe as gramas e o preço do kg do filamento");
+    if(modo === "resina"){
+      if(c.volume === 0 || c.precoResina === 0)
+        msgs.push("informe a resina por peça e o preço " + (c.unidade === "ml" ? "do litro" : "do kg"));
+    } else if(c.gramas === 0 || c.precoKg === 0)
+      msgs.push("informe as gramas e o preço do kg do filamento");
     if(c.horasDec === 0) msgs.push("informe o tempo de impressão");
     if(num("custoHora") === 0) msgs.push("informe o custo da máquina por hora");
     if(msgs.length){
@@ -572,14 +702,14 @@
     var empresa = txt("empresa") || "Orçamento de impressão 3D";
     var cliente = txt("cliente");
     var peca = txt("peca") || "Peça impressa em 3D";
-    var specs = [txt("material"), txt("cor"), fmtNum(c.gramas)+" g por peça",
+    var specs = [materialNome(), txt("cor"), materialQtdLabel(c),
       tempoLabel(c.horasDec)+" de impressão por peça"].filter(Boolean).join(" · ");
     var dias = num("validade");
     var s = "";
     s += '<div class="sheet-band"><div class="sheet-brand">'
       + (logo ? '<div class="sheet-logo"><img src="'+logo.dataUrl+'" alt="Logo de '+esc(empresa)+'" /></div>' : "")
       + '<div><div class="doc">ORÇAMENTO</div>'
-      + '<div class="sub">Impressão 3D em filamento</div></div></div>'
+      + '<div class="sub">'+subtituloModo()+'</div></div></div>'
       + '<div class="meta">Nº <b>'+numeroOrcamento()+'</b><br>'+hoje()+'</div></div>';
     s += '<div class="sheet-body">';
     s += '<div class="parties"><div><div class="k">De</div><div class="name">'+esc(empresa)+'</div>'
@@ -649,8 +779,15 @@
       if(!primeiro) primeiro = ids[0];
     }
     exigir(txt("peca") !== "", ["peca"], "o nome da peça");
-    exigir(num("gramas") > 0, ["gramas"], "as gramas de filamento por peça");
-    exigir(num("precoKg") > 0, ["precoKg"], "o preço do filamento por kg");
+    if(modo === "resina"){
+      exigir(num("resinaVolume") > 0, ["resinaVolume"],
+        unidadeResina === "ml" ? "os ml de resina por peça" : "as gramas de resina por peça");
+      exigir(num("resinaPreco") > 0, ["resinaPreco"],
+        unidadeResina === "ml" ? "o preço da resina por litro" : "o preço da resina por kg");
+    } else {
+      exigir(num("gramas") > 0, ["gramas"], "as gramas de filamento por peça");
+      exigir(num("precoKg") > 0, ["precoKg"], "o preço do filamento por kg");
+    }
     exigir(num("horas") + num("minutos") > 0, ["horas", "minutos"], "o tempo de impressão");
     if(!faltando.length){
       exigir(calc().total > 0, ["desconto"],
@@ -675,10 +812,18 @@
 
   function applyExample(name){
     var ex = EXAMPLES[name]; if(!ex) return;
-    FIELDS.forEach(function(f){ $(f).value = ex[f] != null ? ex[f] : ""; });
+    if(name === "limpar" || ex.resinaVolume != null){
+      /* exemplos de resina são em ml; limpar zera as duas unidades */
+      valoresResina = { ml:{volume:"",preco:""}, g:{volume:"",preco:""} };
+      unidadeResina = "ml";
+      aplicarUnidadeUI();
+    }
+    FIELDS.forEach(function(f){ if(ex[f] != null) $(f).value = ex[f]; });
+    if(ex.resinaVolume != null)
+      valoresResina.ml = { volume:$("resinaVolume").value, preco:$("resinaPreco").value };
     limparInvalidos();
     if(name === "limpar" && logo) removeLogo(true);
-    setDiscountMode(name === "lote" ? "pct" : discountMode);
+    setDiscountMode((name === "lote" || name === "loteResina") ? "pct" : discountMode);
     render();
     if(name === "limpar") toast("Tudo limpo. Preencha do seu jeito ou volte a um exemplo.");
     else toast("Exemplo carregado — todos os campos são editáveis.");
@@ -691,6 +836,71 @@
     $("descontoAffix").textContent = mode === "pct" ? "%" : "R$";
     render();
   }
+  var TEXTOS_MODO = {
+    filamento: {
+      intro: "Preencha os custos da peça em filamento, confira o total e gere um PDF profissional pra mandar ao cliente. Grátis, sem cadastro — serve pra qualquer pessoa ou oficina.",
+      footer: "Calculadora gratuita de orçamento para impressão 3D em filamento. Os valores são calculados dos custos que você informa — confira antes de enviar.",
+      custoHoraHint: "energia + manutenção + desgaste",
+      chips: [["simples","Peça simples"],["studio","Studio 3D Lendário"],["lote","Lote de peças"]],
+      toast: "Modo filamento: custo por grama, mão de obra e acabamento. O que você preencheu na resina continua guardado na aba dela."
+    },
+    resina: {
+      intro: "Preencha os custos da peça em resina — material, lavagem, cura UV e acabamento — confira o total e gere um PDF profissional pra mandar ao cliente. Grátis, sem cadastro.",
+      footer: "Calculadora gratuita de orçamento para impressão 3D em resina. Os valores são calculados dos custos que você informa — confira antes de enviar.",
+      custoHoraHint: "energia + tela LCD/FEP + desgaste",
+      chips: [["miniatura","Miniatura em resina"],["studioResina","Studio 3D Lendário"],["loteResina","Lote de miniaturas"]],
+      toast: "Modo resina: ml ou gramas, preço por litro ou kg, álcool, cura UV, EPI e acabamento. O que você preencheu no filamento continua guardado na aba dele."
+    }
+  };
+  function setModo(m, silencioso){
+    modo = m;
+    document.querySelectorAll("[data-modo]").forEach(function(btn){
+      btn.setAttribute("aria-selected", btn.getAttribute("data-modo") === m ? "true" : "false");
+    });
+    document.querySelectorAll(".only-filamento").forEach(function(el){ el.hidden = m !== "filamento"; });
+    document.querySelectorAll(".only-resina").forEach(function(el){ el.hidden = m !== "resina"; });
+    $("iconFilamento").hidden = m !== "filamento";
+    $("iconResina").hidden = m !== "resina";
+    var t = TEXTOS_MODO[m];
+    $("introText").textContent = t.intro;
+    $("footerText").textContent = t.footer;
+    $("custoHoraHint").textContent = t.custoHoraHint;
+    ["ex1","ex2","ex3"].forEach(function(id, i){
+      $(id).setAttribute("data-example", t.chips[i][0]);
+      $(id).textContent = t.chips[i][1];
+    });
+    limparInvalidos();
+    render();
+    if(!silencioso) toast(t.toast);
+  }
+  document.querySelectorAll("[data-modo]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var m = btn.getAttribute("data-modo");
+      if(m !== modo) setModo(m);
+    });
+  });
+
+  function aplicarUnidadeUI(){
+    $("unidadeMl").setAttribute("aria-pressed", unidadeResina === "ml" ? "true" : "false");
+    $("unidadeG").setAttribute("aria-pressed", unidadeResina === "g" ? "true" : "false");
+    $("resinaVolumeAffix").textContent = unidadeResina;
+    $("resinaPrecoAffix").textContent = unidadeResina === "ml" ? "/L" : "/kg";
+  }
+  function setUnidadeResina(u){
+    if(u === unidadeResina) return;
+    /* cada unidade guarda o que foi digitado nela — trocar não mistura ml com g */
+    valoresResina[unidadeResina] = { volume:$("resinaVolume").value, preco:$("resinaPreco").value };
+    unidadeResina = u;
+    $("resinaVolume").value = valoresResina[u].volume;
+    $("resinaPreco").value = valoresResina[u].preco;
+    aplicarUnidadeUI();
+    desmarcarInvalido("resinaVolume");
+    desmarcarInvalido("resinaPreco");
+    render();
+  }
+  $("unidadeMl").addEventListener("click", function(){ setUnidadeResina("ml"); });
+  $("unidadeG").addEventListener("click", function(){ setUnidadeResina("g"); });
+
   $("descPct").addEventListener("click", function(){ setDiscountMode("pct"); });
   $("descRs").addEventListener("click", function(){ setDiscountMode("rs"); });
 
@@ -824,7 +1034,7 @@
     doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(24);
     doc.text("ORÇAMENTO", titleX, 17);
     doc.setFontSize(11); doc.setTextColor(255,179,122);
-    doc.text("Impressão 3D em filamento", titleX, 25);
+    doc.text(subtituloModo(), titleX, 25);
     doc.setFontSize(10); doc.setTextColor(216,201,180); doc.setFont("helvetica","normal");
     doc.text("Nº "+numeroOrcamento(), R, 14, {align:"right"});
     doc.text(hoje(), R, 21, {align:"right"});
@@ -848,7 +1058,7 @@
 
     /* item box */
     var peca = txt("peca") || "Peça impressa em 3D";
-    var specs = [txt("material"), txt("cor"), fmtNum(c.gramas)+" g por peça",
+    var specs = [materialNome(), txt("cor"), materialQtdLabel(c),
       tempoLabel(c.horasDec)+" de impressão por peça"].filter(Boolean).join("  ·  ");
     doc.setFont("helvetica","bold"); doc.setFontSize(13.5);
     var pecaLines = doc.splitTextToSize(peca + (c.qtd>1 ? " — "+c.qtd+" unidades" : ""), R-M-10);
@@ -1050,7 +1260,7 @@
     lines.push("*Orçamento — "+(txt("empresa") || "Impressão 3D")+"*");
     if(txt("cliente")) lines.push("Cliente: "+txt("cliente"));
     lines.push("Peça: "+(txt("peca") || "Peça impressa em 3D")+(c.qtd>1 ? " ("+c.qtd+" un)" : ""));
-    lines.push("Material: "+[txt("material"),txt("cor")].filter(Boolean).join(" · "));
+    lines.push("Material: "+[materialNome(),txt("cor")].filter(Boolean).join(" · "));
     lines.push("*Total: "+brl(c.total)+"*"+(c.qtd>1 ? " ("+brl(c.porPeca)+"/peça)" : ""));
     if(txt("prazo")) lines.push("Prazo: "+txt("prazo"));
     var dias = num("validade");
@@ -1075,7 +1285,7 @@
      os exemplos só preenchem quando a pessoa toca num deles */
   var start = EXAMPLES.limpar;
   FIELDS.forEach(function(f){ $(f).value = start[f] != null ? start[f] : ""; });
-  render();
+  setModo("filamento", true);
 })();
 </script>
 </body>
