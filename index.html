@@ -15,13 +15,14 @@
         color-scheme: light dark;
         --bg:#f4f1ec; --surface:#fffdf9; --surface2:#efe9df; --ink:#211a13; --muted:#6f6255;
         --line:#ddd2c2; --accent:#e85d04; --accent-ink:#ffffff; --accent-soft:#fdeadd;
-        --dark:#221a12; --good:#177245; --radius:16px;
+        --dark:#221a12; --good:#177245; --danger:#b3261e; --danger-soft:rgba(179,38,30,.16); --radius:16px;
         --shadow:0 10px 30px rgba(60,38,12,.10);
       }
       @media (prefers-color-scheme: dark){
         :root{
           --bg:#161210; --surface:#211b16; --surface2:#2a221b; --ink:#f3ece2; --muted:#b3a48f;
           --line:#3d3227; --accent:#ff7a1a; --accent-soft:#3a2413; --dark:#0f0c09;
+          --danger:#ff8a80; --danger-soft:rgba(255,138,128,.20);
           --shadow:0 10px 30px rgba(0,0,0,.45);
         }
       }
@@ -81,6 +82,8 @@
         border-radius:12px;overflow:hidden;height:52px}
       .in.area{height:auto}
       .in:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+      .in.is-invalid{border-color:var(--danger);box-shadow:0 0 0 3px var(--danger-soft)}
+      .in.is-invalid .affix{color:var(--danger)}
       .in input,.in select,.in textarea{flex:1;min-width:0;border:0;background:transparent;
         padding:0 13px;font-size:16px;outline:none;width:100%}
       .in textarea{resize:vertical;min-height:80px;line-height:1.45;padding:12px 13px}
@@ -269,7 +272,7 @@
         <button type="button" class="chip" data-example="lote">Lote de peças</button>
         <button type="button" class="chip ghost" data-example="limpar">Limpar tudo</button>
       </div>
-      <p class="examples-note">Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Nada do que você digita fica salvo.</p>
+      <p class="examples-note">Toque num exemplo pra preencher os campos, ou preencha do seu jeito. Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Nada do que você digita fica salvo.</p>
 
       <div class="layout">
         <div>
@@ -606,15 +609,74 @@
     return c;
   }
 
-  function toast(msg){
+  function toast(msg, duracao){
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     clearTimeout(toast._h);
-    toast._h = setTimeout(function(){ t.classList.remove("show"); }, 6000);
+    toast._h = setTimeout(function(){ t.classList.remove("show"); }, duracao || 6000);
+  }
+
+  /* ---------- validação antes de gerar PDF / copiar resumo ---------- */
+  function limparInvalidos(){
+    document.querySelectorAll(".in.is-invalid").forEach(function(el){
+      el.classList.remove("is-invalid");
+    });
+    document.querySelectorAll("[aria-invalid='true']").forEach(function(el){
+      el.removeAttribute("aria-invalid");
+    });
+  }
+  function marcarInvalido(id){
+    var el = $(id); if(!el) return;
+    el.setAttribute("aria-invalid", "true");
+    var wrap = el.closest ? el.closest(".in") : null;
+    if(wrap) wrap.classList.add("is-invalid");
+  }
+  function desmarcarInvalido(id){
+    var el = $(id); if(!el) return;
+    el.removeAttribute("aria-invalid");
+    var wrap = el.closest ? el.closest(".in") : null;
+    if(wrap) wrap.classList.remove("is-invalid");
+  }
+  /* Exige só o essencial pra conta existir: peça, gramas, preço do kg,
+     tempo e total maior que zero. Cliente, empresa e logo seguem opcionais,
+     e um exemplo preenchido passa direto. */
+  function validarOrcamento(){
+    limparInvalidos();
+    var faltando = [], primeiro = null;
+    function exigir(ok, ids, rotulo){
+      if(ok) return;
+      faltando.push(rotulo);
+      ids.forEach(marcarInvalido);
+      if(!primeiro) primeiro = ids[0];
+    }
+    exigir(txt("peca") !== "", ["peca"], "o nome da peça");
+    exigir(num("gramas") > 0, ["gramas"], "as gramas de filamento por peça");
+    exigir(num("precoKg") > 0, ["precoKg"], "o preço do filamento por kg");
+    exigir(num("horas") + num("minutos") > 0, ["horas", "minutos"], "o tempo de impressão");
+    if(!faltando.length){
+      exigir(calc().total > 0, ["desconto"],
+        "um total maior que zero (confira o desconto e os custos)");
+    }
+    if(!faltando.length) return true;
+    var lista = faltando.length > 1
+      ? faltando.slice(0, -1).join(", ") + " e " + faltando[faltando.length - 1]
+      : faltando[0];
+    toast("Antes de continuar, preencha: " + lista + ".", 9000);
+    var alvo = $(primeiro);
+    if(alvo){
+      var suave = !(window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      alvo.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "center" });
+      setTimeout(function(){
+        try{ alvo.focus({ preventScroll: true }); }catch(e){ alvo.focus(); }
+      }, suave ? 400 : 0);
+    }
+    return false;
   }
 
   function applyExample(name){
     var ex = EXAMPLES[name]; if(!ex) return;
     FIELDS.forEach(function(f){ $(f).value = ex[f] != null ? ex[f] : ""; });
+    limparInvalidos();
     if(name === "limpar" && logo) removeLogo(true);
     setDiscountMode(name === "lote" ? "pct" : discountMode);
     render();
@@ -635,7 +697,17 @@
   document.querySelectorAll("[data-example]").forEach(function(btn){
     btn.addEventListener("click", function(){ applyExample(btn.getAttribute("data-example")); });
   });
-  $("form").addEventListener("input", render);
+  $("form").addEventListener("input", function(e){
+    /* ao corrigir um campo destacado, o destaque sai na hora */
+    if(e.target && e.target.id){
+      desmarcarInvalido(e.target.id);
+      if((e.target.id === "horas" || e.target.id === "minutos") &&
+         num("horas") + num("minutos") > 0){
+        desmarcarInvalido("horas"); desmarcarInvalido("minutos");
+      }
+    }
+    render();
+  });
   $("form").addEventListener("submit", function(e){ e.preventDefault(); });
 
   /* ---------- logo (local, só nesta aba) ---------- */
@@ -964,6 +1036,7 @@
   /* Botão principal único: compartilhar/salvar onde o aparelho suporta arquivo,
      download direto no computador. Nenhum botão morto, nenhum duplicado. */
   function acaoPrincipalPdf(){
+    if(!validarOrcamento()) return;
     if(shareSuportado) compartilharPdf();
     else baixarPdf();
   }
@@ -971,6 +1044,7 @@
   $("btnPdfMobile").addEventListener("click", acaoPrincipalPdf);
   /* ---------- copy summary ---------- */
   $("btnCopy").addEventListener("click", function(){
+    if(!validarOrcamento()) return;
     var c = render();
     var lines = [];
     lines.push("*Orçamento — "+(txt("empresa") || "Impressão 3D")+"*");
@@ -997,8 +1071,9 @@
     }
   });
 
-  /* start with the simple example so the preview is alive */
-  var start = EXAMPLES.simples;
+  /* abre limpo, sem orçamento válido pronto pra baixar por engano:
+     os exemplos só preenchem quando a pessoa toca num deles */
+  var start = EXAMPLES.limpar;
   FIELDS.forEach(function(f){ $(f).value = start[f] != null ? start[f] : ""; });
   render();
 })();
