@@ -140,6 +140,16 @@
         .logo-actions .logo-btn{flex:1}
       }
       .file-hidden{display:none}
+      .subhead{grid-column:1/-1;font-weight:900;font-size:13px;text-transform:uppercase;
+        letter-spacing:.06em;color:var(--accent);margin-top:4px}
+      .subhead:first-child{margin-top:0}
+      .dados-bar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+        background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:2px}
+      .dados-status{flex:1 1 220px;font-size:13px;color:var(--muted);margin:0;line-height:1.45}
+      .btn-clear{min-height:44px;padding:9px 18px;border-radius:999px;border:1.5px solid var(--danger);
+        background:transparent;color:var(--danger);font-weight:800;font-size:14px}
+      .btn-clear.confirm{background:var(--danger);color:var(--bg)}
+      @media (max-width:560px){.btn-clear{flex:1 0 100%}}
 
       /* celular: uma coluna só — todo campo com a mesma largura e as mesmas bordas */
       @media (max-width:560px){
@@ -306,9 +316,9 @@
         <button type="button" class="chip" id="ex1" data-example="simples">Peça simples</button>
         <button type="button" class="chip" id="ex2" data-example="studio">Studio 3D Lendário</button>
         <button type="button" class="chip" id="ex3" data-example="lote">Lote de peças</button>
-        <button type="button" class="chip ghost" data-example="limpar">Limpar tudo</button>
+        <button type="button" class="chip ghost" data-example="limpar">Limpar orçamento</button>
       </div>
-      <p class="examples-note">Toque num exemplo pra preencher os campos, ou preencha do seu jeito. Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Nada do que você digita fica salvo.</p>
+      <p class="examples-note">Toque num exemplo pra preencher os campos, ou preencha do seu jeito. Os valores dos exemplos são só um ponto de partida editável — ajuste aos seus custos reais. Seus dados de empresa e cliente ficam salvos só neste aparelho, pra não redigitar; nada vai pra servidor.</p>
 
       <div class="layout">
         <div>
@@ -316,9 +326,10 @@
             <fieldset>
               <legend><span class="n">1</span> Quem emite e quem recebe</legend>
               <div class="grid">
+                <div class="subhead">Quem emite — você / sua empresa</div>
                 <div class="field full">
                   <label for="empresa">Seu nome ou empresa</label>
-                  <div class="in"><input id="empresa" type="text" placeholder="Ex.: Studio 3D Lendário" /></div>
+                  <div class="in"><input id="empresa" type="text" autocomplete="organization" placeholder="Ex.: Studio 3D Lendário" /></div>
                 </div>
                 <div class="field full">
                   <label id="logoLabel">Sua logo <span class="hint">(opcional — vai no topo do orçamento e do PDF)</span></label>
@@ -328,7 +339,7 @@
                     </div>
                     <div class="logo-info">
                       <div class="logo-name" id="logoName">Nenhuma logo enviada</div>
-                      <div class="logo-hint">PNG, JPG ou WebP, até 3 MB. Fica só no seu aparelho — nada é enviado nem salvo.</div>
+                      <div class="logo-hint">PNG, JPG ou WebP, até 3 MB. Fica salva só neste aparelho, junto dos seus dados — nada é enviado pra servidor.</div>
                     </div>
                     <div class="logo-actions">
                       <button type="button" class="logo-btn primary" id="btnLogo" aria-labelledby="logoLabel btnLogo">Enviar logo</button>
@@ -337,13 +348,42 @@
                   </div>
                   <input class="file-hidden" id="logoInput" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" tabindex="-1" aria-hidden="true" />
                 </div>
-                <div class="field">
-                  <label for="cliente">Cliente</label>
-                  <div class="in"><input id="cliente" type="text" placeholder="Nome do cliente" /></div>
+                <div class="field full">
+                  <label for="empresaEndereco">Endereço da empresa <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="empresaEndereco" type="text" autocomplete="street-address" placeholder="Rua, nº, bairro — cidade/UF" /></div>
                 </div>
                 <div class="field">
-                  <label for="whats">WhatsApp de contato <span class="hint">(opcional)</span></label>
-                  <div class="in"><input id="whats" type="tel" inputmode="tel" placeholder="(27) 99999-9999" /></div>
+                  <label for="whats">WhatsApp da empresa <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="whats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(27) 99999-9999" /></div>
+                </div>
+                <div class="field">
+                  <label for="empresaEmail">E-mail da empresa <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="empresaEmail" type="email" inputmode="email" autocomplete="email" placeholder="contato@empresa.com.br" /></div>
+                </div>
+                <div class="field">
+                  <label for="empresaDoc">CNPJ ou CPF <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="empresaDoc" type="text" inputmode="numeric" placeholder="00.000.000/0001-00" /></div>
+                </div>
+                <div class="subhead">Quem recebe — cliente</div>
+                <div class="field full">
+                  <label for="cliente">Nome do cliente</label>
+                  <div class="in"><input id="cliente" type="text" autocomplete="name" placeholder="Nome do cliente" /></div>
+                </div>
+                <div class="field full">
+                  <label for="clienteEndereco">Endereço do cliente <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="clienteEndereco" type="text" autocomplete="street-address" placeholder="Rua, nº, bairro — cidade/UF" /></div>
+                </div>
+                <div class="field">
+                  <label for="clienteWhats">WhatsApp do cliente <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="clienteWhats" type="tel" inputmode="tel" autocomplete="tel" placeholder="(27) 99999-9999" /></div>
+                </div>
+                <div class="field">
+                  <label for="clienteEmail">E-mail do cliente <span class="hint">(opcional)</span></label>
+                  <div class="in"><input id="clienteEmail" type="email" inputmode="email" autocomplete="email" placeholder="cliente@email.com" /></div>
+                </div>
+                <div class="dados-bar">
+                  <p class="dados-status" id="dadosStatus" aria-live="polite">Preencha uma vez: empresa, cliente e logo ficam salvos só neste aparelho, sem cadastro e sem servidor. Ao voltar, já vem tudo preenchido.</p>
+                  <button type="button" class="btn-clear" id="btnLimparDados">Limpar dados salvos</button>
                 </div>
               </div>
             </fieldset>
@@ -503,7 +543,7 @@
             </button>
           </div>
           <p class="toast" id="toast" role="status"></p>
-          <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. A logo também fica só no seu aparelho. Nada é enviado nem salvo: ao fechar a página, o orçamento some, então salve o PDF antes.</p>
+          <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. Seus dados de empresa, cliente e logo ficam salvos só neste aparelho, pra você não redigitar; nada é enviado pra servidor, e o botão “Limpar dados salvos” apaga tudo. Já a peça e os custos não ficam salvos: salve o PDF antes de fechar a página.</p>
         </div>
       </div>
 
@@ -518,15 +558,104 @@
 (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
-  var FIELDS = ["empresa","cliente","whats","peca","material","resinaTipo","cor","gramas","precoKg",
+  var FIELDS = ["empresa","empresaEndereco","whats","empresaEmail","empresaDoc","cliente","clienteEndereco","clienteWhats","clienteEmail","peca","material","resinaTipo","cor","gramas","precoKg",
     "resinaVolume","resinaPreco","qtd","horas","minutos","custoHora","maoObra",
     "alcool","curaUv","epi","acabamento","embalagem","margem","desconto","prazo","validade","obs"];
   var discountMode = "pct"; // "pct" | "rs"
   var modo = "filamento"; // "filamento" | "resina" — cada modo guarda seus campos
   var unidadeResina = "ml"; // "ml" (preço por litro) | "g" (preço por kg)
   var valoresResina = { ml:{volume:"",preco:""}, g:{volume:"",preco:""} };
-  /* logo: só em memória nesta aba (data URL) — nunca sai do aparelho */
+  /* logo: data URL guardada só neste aparelho (localStorage) — nunca sai dele */
   var logo = null; // { dataUrl, format:"PNG"|"JPEG", ratio: largura/altura, name }
+
+  /* ---------- dados salvos só neste aparelho (localStorage, sem servidor) ----------
+     Empresa, cliente e logo: preenche uma vez e volta preenchido. Peça e custos
+     NÃO entram aqui — cada orçamento começa do zero. */
+  var DADOS_IDS = ["empresa","empresaEndereco","whats","empresaEmail","empresaDoc",
+    "cliente","clienteEndereco","clienteWhats","clienteEmail"];
+  var DADOS_KEY = "orcamento3d-dados-v1";
+  var STATUS_PADRAO = "Preencha uma vez: empresa, cliente e logo ficam salvos só neste aparelho, sem cadastro e sem servidor. Ao voltar, já vem tudo preenchido.";
+  function statusDados(msg){ $("dadosStatus").textContent = msg; }
+  function salvarDados(){
+    var dados = {}, temAlgo = !!logo;
+    DADOS_IDS.forEach(function(id){
+      dados[id] = $(id).value;
+      if(String(dados[id]).trim()) temAlgo = true;
+    });
+    try{
+      if(!temAlgo){
+        localStorage.removeItem(DADOS_KEY);
+        statusDados(STATUS_PADRAO);
+        return;
+      }
+      dados.logo = logo;
+      try{
+        localStorage.setItem(DADOS_KEY, JSON.stringify(dados));
+        statusDados("Salvo neste aparelho — ao voltar, empresa, cliente e logo já vêm preenchidos. Nada vai pra servidor.");
+      }catch(eLogo){
+        /* logo grande demais pra cota do navegador: salva os textos sem ela */
+        dados.logo = null;
+        localStorage.setItem(DADOS_KEY, JSON.stringify(dados));
+        statusDados("Dados salvos neste aparelho, mas a logo era grande demais pra guardar aqui — ela vale só nesta visita.");
+      }
+    }catch(e){
+      statusDados("Este navegador não deixou salvar os dados (modo privado ou armazenamento cheio). Eles valem só enquanto a página estiver aberta.");
+    }
+  }
+  var salvarTimer = null;
+  function agendarSalvarDados(){
+    clearTimeout(salvarTimer);
+    salvarTimer = setTimeout(salvarDados, 350);
+  }
+  function carregarDados(){
+    var dados = null;
+    try{ dados = JSON.parse(localStorage.getItem(DADOS_KEY) || "null"); }catch(e){}
+    if(!dados) return;
+    var temAlgo = false;
+    DADOS_IDS.forEach(function(id){
+      if(typeof dados[id] === "string" && dados[id]){
+        $(id).value = dados[id]; temAlgo = true;
+      }
+    });
+    var lg = dados.logo;
+    if(lg && typeof lg.dataUrl === "string" && lg.dataUrl.indexOf("data:image/") === 0 &&
+       (lg.format === "PNG" || lg.format === "JPEG") &&
+       typeof lg.ratio === "number" && lg.ratio > 0){
+      logo = { dataUrl: lg.dataUrl, format: lg.format, ratio: lg.ratio,
+               name: typeof lg.name === "string" && lg.name ? lg.name : "Logo salva" };
+      temAlgo = true;
+    }
+    if(logo) setLogoUI();
+    if(temAlgo)
+      statusDados("Dados restaurados deste aparelho — edite quando quiser, salva automaticamente. Nada vai pra servidor.");
+  }
+  /* limpar dados salvos: dois toques, pra não apagar sem querer */
+  var limparConfirmando = false, limparTimer = null;
+  function resetLimparBtn(){
+    limparConfirmando = false;
+    var b = $("btnLimparDados");
+    b.textContent = "Limpar dados salvos";
+    b.classList.remove("confirm");
+  }
+  $("btnLimparDados").addEventListener("click", function(){
+    if(!limparConfirmando){
+      limparConfirmando = true;
+      this.textContent = "Toque de novo pra apagar empresa, cliente e logo";
+      this.classList.add("confirm");
+      clearTimeout(limparTimer);
+      limparTimer = setTimeout(resetLimparBtn, 5000);
+      return;
+    }
+    clearTimeout(limparTimer);
+    clearTimeout(salvarTimer);
+    DADOS_IDS.forEach(function(id){ $(id).value = ""; });
+    if(logo) removeLogo(true);
+    try{ localStorage.removeItem(DADOS_KEY); }catch(e){}
+    resetLimparBtn();
+    statusDados(STATUS_PADRAO);
+    render();
+    toast("Dados apagados deste aparelho: empresa, cliente e logo foram removidos.");
+  });
 
   var EXAMPLES = {
     simples: { empresa:"", cliente:"", whats:"", peca:"Suporte de celular articulado",
@@ -562,7 +691,7 @@
       acabamento:"8", embalagem:"2", margem:"60", desconto:"10",
       prazo:"7 dias úteis após aprovação", validade:"10",
       obs:"Desconto de lote já aplicado. Inclui lavagem, cura UV e remoção de suportes." },
-    limpar: { empresa:"", cliente:"", whats:"", peca:"", material:"PLA", resinaTipo:"Resina padrão",
+    limpar: { empresa:"", empresaEndereco:"", whats:"", empresaEmail:"", empresaDoc:"", cliente:"", clienteEndereco:"", clienteWhats:"", clienteEmail:"", peca:"", material:"PLA", resinaTipo:"Resina padrão",
       cor:"", gramas:"", precoKg:"", resinaVolume:"", resinaPreco:"", qtd:"1", horas:"",
       minutos:"", custoHora:"", maoObra:"", alcool:"", curaUv:"", epi:"", acabamento:"",
       embalagem:"", margem:"40", desconto:"0", prazo:"", validade:"7", obs:"" }
@@ -712,9 +841,20 @@
       + '<div class="sub">'+subtituloModo()+'</div></div></div>'
       + '<div class="meta">Nº <b>'+numeroOrcamento()+'</b><br>'+hoje()+'</div></div>';
     s += '<div class="sheet-body">';
+    function extrasParte(linhas){
+      return linhas.filter(Boolean).map(function(l){
+        return '<div class="extra">'+esc(l)+'</div>'; }).join("");
+    }
     s += '<div class="parties"><div><div class="k">De</div><div class="name">'+esc(empresa)+'</div>'
-      + (txt("whats") ? '<div class="extra">WhatsApp: '+esc(txt("whats"))+'</div>' : "")
-      + '</div><div><div class="k">Para</div><div class="name">'+(cliente ? esc(cliente) : "—")+'</div></div></div>';
+      + extrasParte([txt("empresaEndereco"),
+          txt("whats") ? "WhatsApp: "+txt("whats") : "",
+          txt("empresaEmail"),
+          txt("empresaDoc") ? "CNPJ/CPF: "+txt("empresaDoc") : ""])
+      + '</div><div><div class="k">Para</div><div class="name">'+(cliente ? esc(cliente) : "—")+'</div>'
+      + extrasParte([txt("clienteEndereco"),
+          txt("clienteWhats") ? "WhatsApp: "+txt("clienteWhats") : "",
+          txt("clienteEmail")])
+      + '</div></div>';
     s += '<div class="item-box"><div class="peca">'+esc(peca)+(c.qtd>1 ? " — "+c.qtd+" unidades" : "")+'</div>'
       + '<div class="specs">'+esc(specs)+'</div></div>';
     s += '<div class="srow"><span>'+esc(peca)+(c.qtd>1 ? " — "+c.qtd+" un × "+brl(c.unitBruto) : "")
@@ -818,15 +958,22 @@
       unidadeResina = "ml";
       aplicarUnidadeUI();
     }
+    /* exemplo nunca apaga os dados salvos da pessoa: identidade preenchida fica,
+       e "limpar orçamento" limpa só peça/custos — dados e logo continuam */
+    var identidadeAntes = {};
+    DADOS_IDS.forEach(function(f){ identidadeAntes[f] = $(f).value; });
     FIELDS.forEach(function(f){ if(ex[f] != null) $(f).value = ex[f]; });
+    DADOS_IDS.forEach(function(f){
+      if(name === "limpar" || identidadeAntes[f]) $(f).value = identidadeAntes[f];
+    });
     if(ex.resinaVolume != null)
       valoresResina.ml = { volume:$("resinaVolume").value, preco:$("resinaPreco").value };
     limparInvalidos();
-    if(name === "limpar" && logo) removeLogo(true);
     setDiscountMode((name === "lote" || name === "loteResina") ? "pct" : discountMode);
     render();
-    if(name === "limpar") toast("Tudo limpo. Preencha do seu jeito ou volte a um exemplo.");
-    else toast("Exemplo carregado — todos os campos são editáveis.");
+    if(name === "limpar") toast("Orçamento limpo. Seus dados de empresa, cliente e logo continuam salvos neste aparelho.");
+    else toast("Exemplo carregado — todos os campos são editáveis." +
+      (DADOS_IDS.some(function(f){ return identidadeAntes[f]; }) ? " Seus dados salvos foram mantidos." : ""));
   }
 
   function setDiscountMode(mode){
@@ -915,12 +1062,13 @@
          num("horas") + num("minutos") > 0){
         desmarcarInvalido("horas"); desmarcarInvalido("minutos");
       }
+      if(DADOS_IDS.indexOf(e.target.id) > -1) agendarSalvarDados();
     }
     render();
   });
   $("form").addEventListener("submit", function(e){ e.preventDefault(); });
 
-  /* ---------- logo (local, só nesta aba) ---------- */
+  /* ---------- logo (salva só neste aparelho, junto dos dados) ---------- */
   var LOGO_MAX_BYTES = 3 * 1024 * 1024;
   var LOGO_TYPES = ["image/png","image/jpeg","image/webp"];
   var logoPlaceholder = $("logoThumb").innerHTML;
@@ -979,15 +1127,16 @@
           name: file.name
         };
         setLogoUI();
+        salvarDados();
         render();
-        toast("Logo adicionada — já aparece na prévia e sai no PDF.");
+        toast("Logo adicionada e salva neste aparelho — já aparece na prévia e sai no PDF.");
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
   $("btnLogo").addEventListener("click", function(){ $("logoInput").click(); });
-  $("btnLogoRemove").addEventListener("click", function(){ removeLogo(false); });
+  $("btnLogoRemove").addEventListener("click", function(){ removeLogo(false); salvarDados(); });
   $("logoInput").addEventListener("change", function(){
     processLogoFile(this.files && this.files[0]);
     this.value = ""; /* permite reenviar o mesmo arquivo depois de remover */
@@ -1043,18 +1192,35 @@
     var empresa = txt("empresa") || "Orçamento de impressão 3D";
     doc.setTextColor(160,138,109); doc.setFontSize(8.5); doc.setFont("helvetica","bold");
     doc.text("DE", M, y); doc.text("PARA", 118, y);
-    doc.setTextColor(dark[0],dark[1],dark[2]); doc.setFontSize(15);
-    var empLines = doc.splitTextToSize(empresa, 92);
-    doc.text(empLines, M, y+7);
-    var cliLines = doc.splitTextToSize(txt("cliente") || "—", 74);
-    doc.text(cliLines, 118, y+7);
-    var blockH = Math.max(empLines.length, cliLines.length) * 6.5;
-    y += 7 + blockH;
-    if(txt("whats")){
-      doc.setFont("helvetica","normal"); doc.setFontSize(10.5); doc.setTextColor(muted[0],muted[1],muted[2]);
-      doc.text("WhatsApp: "+txt("whats"), M, y+1); y += 6;
+    /* cada lado: nome em destaque + endereço/contato em linhas menores, com
+       quebra de linha — a altura do bloco é a do lado mais alto */
+    function desenharParte(x, largura, nome, linhas){
+      var yy = y + 7;
+      doc.setTextColor(dark[0],dark[1],dark[2]); doc.setFont("helvetica","bold"); doc.setFontSize(15);
+      var nomeLines = doc.splitTextToSize(nome, largura);
+      doc.text(nomeLines, x, yy);
+      yy += nomeLines.length * 6.5;
+      doc.setFont("helvetica","normal"); doc.setFontSize(10.5);
+      doc.setTextColor(muted[0],muted[1],muted[2]);
+      linhas.filter(Boolean).forEach(function(linha){
+        var ls = doc.splitTextToSize(linha, largura);
+        doc.text(ls, x, yy + 1);
+        yy += ls.length * 5 + 1;
+      });
+      return yy;
     }
-    y += 6;
+    var fimEsq = desenharParte(M, 92, empresa, [
+      txt("empresaEndereco"),
+      txt("whats") ? "WhatsApp: " + txt("whats") : "",
+      txt("empresaEmail"),
+      txt("empresaDoc") ? "CNPJ/CPF: " + txt("empresaDoc") : ""
+    ]);
+    var fimDir = desenharParte(118, 74, txt("cliente") || "—", [
+      txt("clienteEndereco"),
+      txt("clienteWhats") ? "WhatsApp: " + txt("clienteWhats") : "",
+      txt("clienteEmail")
+    ]);
+    y = Math.max(fimEsq, fimDir) + 7;
 
     /* item box */
     var peca = txt("peca") || "Peça impressa em 3D";
@@ -1258,7 +1424,12 @@
     var c = render();
     var lines = [];
     lines.push("*Orçamento — "+(txt("empresa") || "Impressão 3D")+"*");
-    if(txt("cliente")) lines.push("Cliente: "+txt("cliente"));
+    if(txt("empresaEndereco")) lines.push(txt("empresaEndereco"));
+    var contatoEmpresa = [txt("whats") ? "WhatsApp: "+txt("whats") : "", txt("empresaEmail")]
+      .filter(Boolean).join(" · ");
+    if(contatoEmpresa) lines.push(contatoEmpresa);
+    if(txt("cliente")) lines.push("Cliente: "+txt("cliente") +
+      (txt("clienteWhats") ? " ("+txt("clienteWhats")+")" : ""));
     lines.push("Peça: "+(txt("peca") || "Peça impressa em 3D")+(c.qtd>1 ? " ("+c.qtd+" un)" : ""));
     lines.push("Material: "+[materialNome(),txt("cor")].filter(Boolean).join(" · "));
     lines.push("*Total: "+brl(c.total)+"*"+(c.qtd>1 ? " ("+brl(c.porPeca)+"/peça)" : ""));
@@ -1285,6 +1456,7 @@
      os exemplos só preenchem quando a pessoa toca num deles */
   var start = EXAMPLES.limpar;
   FIELDS.forEach(function(f){ $(f).value = start[f] != null ? start[f] : ""; });
+  carregarDados(); /* empresa, cliente e logo salvos neste aparelho voltam preenchidos */
   setModo("filamento", true);
 })();
 </script>
