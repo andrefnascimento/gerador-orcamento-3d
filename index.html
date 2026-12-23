@@ -247,6 +247,25 @@
       .toast.show{display:block}
       .toast a{color:var(--accent);font-weight:800;text-underline-offset:2px}
       .privacy{font-size:13px;color:var(--muted);margin:14px 2px 0}
+      .cafe{margin:34px auto 0;max-width:560px;text-align:center}
+      .cafe-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+        min-height:52px;max-width:100%;padding:12px 22px;border-radius:999px;
+        border:1.5px solid var(--line);background:var(--surface);box-shadow:var(--shadow);
+        font-weight:800;font-size:15.5px;line-height:1.3}
+      .cafe-toggle:hover{border-color:var(--accent);color:var(--accent)}
+      .cafe-toggle .chev{flex:0 0 auto;transition:transform .25s ease}
+      .cafe-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+      .cafe-panel{margin-top:14px;background:var(--surface);border:1px solid var(--line);
+        border-radius:var(--radius);padding:22px 20px;box-shadow:var(--shadow)}
+      .cafe-panel[hidden]{display:none}
+      .cafe-panel p{margin:0 auto 16px;color:var(--muted);font-size:14.5px;max-width:38em}
+      @media (prefers-reduced-motion:reduce){.cafe-toggle .chev{transition:none}}
+      .cafe-qr{display:block;width:196px;height:196px;max-width:72vw;margin:0 auto 14px;
+        background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px}
+      .cafe-key{font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.5;overflow-wrap:anywhere;
+        background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;margin:0 auto 14px;color:var(--muted)}
+      .cafe-panel .btn{width:auto;min-width:min(100%,280px)}
+      .cafe-status{min-height:1.45em;margin:12px 0 0 !important;font-size:13.5px !important;font-weight:700;color:var(--good) !important}
       footer{margin:30px 0 8px;font-size:13px;color:var(--muted);text-align:center}
 
       /* ---------- mobile sticky bar ---------- */
@@ -263,7 +282,7 @@
 
       @media print{
         body{background:#fff;padding:0}
-        .intro,.steps,.mode-tabs,.examples,.examples-note,form,.totals,.actions,.toast,.privacy,footer,.sticky-bar,.preview-label{display:none !important}
+        .intro,.steps,.mode-tabs,.examples,.examples-note,form,.totals,.actions,.toast,.privacy,.cafe,footer,.sticky-bar,.preview-label{display:none !important}
         .wrap{max-width:none;padding:0}
         .layout{display:block;margin:0}
         .sheet{box-shadow:none;border-radius:0}
@@ -546,6 +565,23 @@
           <p class="privacy">O cliente vê só o preço final no PDF — seus custos e sua margem ficam na sua tela. Seus dados de empresa, cliente e logo ficam salvos só neste aparelho, pra você não redigitar; nada é enviado pra servidor, e o botão “Limpar dados salvos” apaga tudo. Já a peça e os custos não ficam salvos: salve o PDF antes de fechar a página.</p>
         </div>
       </div>
+
+      <section class="cafe" aria-label="Apoiar a ferramenta">
+        <button type="button" class="cafe-toggle" id="btnCafe" aria-expanded="false" aria-controls="cafePanel">
+          <span>☕ Te ajudou? Pague um cafezinho!</span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="cafe-panel" id="cafePanel" hidden>
+          <p>Esta ferramenta é gratuita. Se ela te ajudou a fechar um orçamento, você pode apoiar com um Pix opcional de qualquer valor — sem compromisso. Aponte a câmera pro QR Code ou copie o código Pix e cole no app do seu banco; você escolhe quanto mandar.</p>
+          <img class="cafe-qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhIAAAISAQMAAACj87T8AAAABlBMVEUiGhL///8//SvXAAAEHElEQVR42u2dXYqlQAyFw9QCaklu3SW5AKHm3qrKnw3DQEN8+XyQbvWeBzkkOflTxq+PU8AAAwwwwPhiXLKPY10RmSeRPsY8jbPf+sznr88v2tD/2+fuH/n9AQYY/zwm6+Yhx7WZuE7HomNT7n5p+6XyvLZIPX8LT8Eo4umm3jX597WYfpp3F0XvRdYPbdsm9QFPwXiBp+naImEfZlSbGtA+4CkY7/F0OvXp8scdn9mc3IFrCBLgKRgvxKdTRy1j6WGA3tiP3BKvwVMwynjqZrON/z6h98Go5akfSzNNvb8zVNt2uo/vakVDbot3Ckap378eon9ss7kDgnsZ32WBVwjb4SkYlTqq3/LQ8U7RnfGXpvGp8fTAnoJRGp9qxUmtaLOE6Zb/nqFy2q5cFTwFoyo+Pb3sJFqFGpaIOiXHp0pl9D4YxfGpO/prk3WHoU+pb7EAPAWj1p7uWv5mnWgYcLii15yqHzEvwDsFo8rv962PnJh6moFri1V9CcofewpGHU81YaoRwDGsX8oSpjs0taqqtlTBUzDK7OkY2WyGCFSC6A+VfuumgqdgFPp9q0eJWdGZjfIQ1p8zCwxPwSi2p7v25GGoZqPSw2fo8BP8PhjFen/5eEvnHyM1Rj8FvgWzJ3ofjCqeXt401VTg9xHTqcMrU5dLLZNfvFMwCnWUm00vQOkw320RQMr4w1MwSv1+GDmxodPhTf156PRIHavwFIxCv+8F/ZScCgOml0jsP72om4JR7PeDP/cW6cdwtLHY/T79UmCU+v1oIi1cDcr/amFI6vkwPAWjjqePcDX1UK2CfqpHLQvMfBQYlfGpruxpsdJ/prth1HT/TG0sPAWjhKdaXQoSXlpqhzaeej+/BQTwFIwqnu7BvaulnWeqmdzlh7aUUJninYJRZE9PSaulTjebwdBaaPrYksY7BaMmPnUx5WN9oQ8lu/w0IQ1Pwaj0+9ePPWghVyreIm03hD4UMMr1vrWg6BaUVNC3jb0xk+or/XinYBT5fR/THz5Ukhv+wipfaaFZFZ6CUcLT0Gt6p4H94RXUvKe332nej3cKRpXf7+PnMGlYH+kxq9N2sA8FjBf8/iMvGihqi6e0vi/sQQOj3O97VKp90r7Db4WhvmYybEmjrw+MYp6mvGhW9F4y7XdoAvSsFTwFoyw+DdNOPRelTFHlfWki8BSMar0f90nbMF/s51eB5R898R0p8BSMMr1vZvMMOuoOG3t9ZkpT/NuowlMwangav3ciz8R+WkARRvettApPwajiqfinIE8X+D5g+lztQ3wKxrs8jfbUEqteS7VIlX19YLzHU23f8yT+SB+M8rS/hwbwFIzq+NTZKRKlvjee9KijyPOD8Ybev9yoyo+PnJqY0iZUwe+DUcjT3x4nGGCAAQYY4/wLDU4V4ErNz9UAAAAASUVORK5CYII=" width="196" height="196" alt="QR Code Pix para apoiar a ferramenta com qualquer valor" />
+          <p class="cafe-key" id="pixKey">00020126580014br.gov.bcb.pix0136dbc6a2df-7575-41a0-b606-a0ef36cb7e895204000053039865802BR5916ANDRE NASCIMENTO6008COLATINA62070503***63049F07</p>
+          <button type="button" class="btn primary" id="btnCopyPix">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            <span id="btnCopyPixLabel">Copiar código Pix</span>
+          </button>
+          <p class="cafe-status" id="pixStatus" role="status" aria-live="polite"></p>
+        </div>
+      </section>
 
       <footer id="footerText">Calculadora gratuita de orçamento para impressão 3D em filamento. Os valores são calculados dos custos que você informa — confira antes de enviar.</footer>
     </main>
@@ -1450,6 +1486,48 @@
       catch(e){ toast("Não consegui copiar automaticamente neste aparelho."); }
       document.body.removeChild(ta);
     }
+  });
+
+  /* ---------- cafezinho discreto: só o botão; as descrições abrem ao clicar ---------- */
+  $("btnCafe").addEventListener("click", function(){
+    var panel = $("cafePanel");
+    var abrir = panel.hidden;
+    panel.hidden = !abrir;
+    this.setAttribute("aria-expanded", abrir ? "true" : "false");
+    if(abrir){
+      var suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "nearest" });
+    }
+  });
+
+  /* ---------- cafezinho: copiar o código Pix (copia e cola, valor aberto) ---------- */
+  var pixResetTimer = null;
+  $("btnCopyPix").addEventListener("click", function(){
+    var chave = $("pixKey").textContent.trim();
+    function copiou(){
+      $("btnCopyPixLabel").textContent = "Código Pix copiado ✓";
+      $("pixStatus").textContent = "Pronto! É só colar o código no Pix copia e cola do app do seu banco e escolher o valor. Obrigado pelo apoio! ☕";
+      clearTimeout(pixResetTimer);
+      pixResetTimer = setTimeout(function(){
+        $("btnCopyPixLabel").textContent = "Copiar código Pix";
+        $("pixStatus").textContent = "";
+      }, 5000);
+    }
+    function naoCopiou(){
+      $("pixStatus").textContent = "Não consegui copiar automaticamente neste aparelho — toque e segure no código acima pra copiar.";
+    }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = chave; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try{ ok = document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta);
+      if(ok) copiou(); else naoCopiou();
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(chave).then(copiou, fallback);
+    } else fallback();
   });
 
   /* abre limpo, sem orçamento válido pronto pra baixar por engano:
